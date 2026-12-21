@@ -203,7 +203,13 @@ export default function PlacementTestModal({ onClose, onSelectRecommendedLevel, 
     } else {
       setFinished(true);
       const finalLevel = computeEstimatedLevel(nextHistory);
-      if (onSaveResult) onSaveResult(finalLevel);
+      const computedSkills = ['Grammar', 'Vocabulary', 'Reading', 'Listening', 'Writing'].map((skill) => {
+        const items = nextHistory.filter((h) => h.skill === skill);
+        if (items.length === 0) return { skill, pct: null };
+        const avg = Math.round(items.reduce((acc, it) => acc + (it.scorePct ?? (it.isCorrect ? 100 : 0)), 0) / items.length);
+        return { skill, pct: avg };
+      });
+      if (onSaveResult) onSaveResult(finalLevel, computedSkills);
     }
   };
 

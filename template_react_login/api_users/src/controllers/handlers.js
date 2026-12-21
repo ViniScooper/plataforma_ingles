@@ -23,20 +23,19 @@ function handleError(res, err, fallbackMsg = 'Erro interno no servidor') {
 }
 
 async function assignAllExercisesToUser(userId) {
-  const exRows = await executeOracleSql('SELECT ID FROM ENG_EXERCISES');
+  const uid = Number(userId);
   const ts = nowIso();
-  for (const r of exRows) {
-    const exId = Number(col(r, 'ID'));
-    try {
-      await executeOracleSql(
-        `INSERT INTO ENG_STUDENT_EXERCISES (USER_ID, EXERCISE_ID, STATUS, CREATED_AT, UPDATED_AT)
-         VALUES (:userId, :exerciseId, 'assigned', :ts, :ts)`,
-        { userId: Number(userId), exerciseId: exId, ts }
-      );
-    } catch (e) {
-      if (e?.oracleErrorCode !== 1 && !/ORA-00001/i.test(e?.message || '')) throw e;
-    }
-  }
+  await executeOracleSql(
+    `INSERT INTO ENG_STUDENT_EXERCISES (USER_ID, EXERCISE_ID, STATUS, CREATED_AT, UPDATED_AT)
+     SELECT :userId, e.ID, 'assigned', :ts, :ts
+     FROM ENG_EXERCISES e
+     WHERE NOT EXISTS (
+       SELECT 1 FROM ENG_STUDENT_EXERCISES se
+       WHERE se.USER_ID = :userId AND se.EXERCISE_ID = e.ID
+     )`,
+    { userId: uid, ts },
+    20000
+  );
 }
 
 // =============================================================================
@@ -905,6 +904,122 @@ export const deleteAttendance = async (req, res) => {
     const id = Number(req.params.id);
     await executeOracleSql('DELETE FROM ENG_ATTENDANCES WHERE ID = :id', { id });
     return res.json({ message: 'Frequência removida!' });
+  } catch (err) {
+    return handleError(res, err);
+  }
+};
+
+// =============================================================================
+// 7. ASSIGN ALL & STUDENT META (CERTIFICADOS, NIVELAMENTO, SLIDES, CADERNO DE ERROS)
+// =============================================================================
+
+export const assignAllToStudent = async (req, res) => {
+  try {
+    const { userId } = req.body || {};
+    if (!userId) return res.status(400).json({ error: 'userId é obrigatório.' });
+    await assignAllExercisesToUser(Number(userId));
+    const countRows = await executeOracleSql(
+      'SELECT COUNT(*) AS TOTAL FROM ENG_STUDENT_EXERCISES WHERE USER_ID = :userId',
+      { userId: Number(userId) }
+    );
+    const total = Number(countRows[0]?.total ?? countRows[0]?.TOTAL ?? 0);
+    return res.json({ message: 'Trilha completa atribuída com sucesso!', totalAssigned: total });
+  } catch (err) {
+    return handleError(res, err);
+  }
+};
+
+export const getStudentMeta = async (req, res) => {
+  try {
+    const userId = Number(req.params.userId);
+    if (!Number.isInteger(userId)) return res.status(400).json({ error: 'ID inválido.' });
+    if (req.user?.role !== 'admin' && Number(req.user?.id) !== userId) {
+      return res.status(403).json({ error: 'Sem permissão.' });
+    }
+
+    const rows = await executeOracleSql(
+      'SELECT META_JSON, UPDATED_AT FROM ENG_STUDENT_META WHERE USER_ID = :userId',
+      { userId }
+    );
+    if (!rows.length) {
+      return res.json({
+        placementLevel: '',
+        placementSkills: null,
+        completedSlides: {},
+        certifications: {},
+        mistakeBook: [],
+      });
+    }
+
+    const raw = rows[0].meta_json ?? rows[0].META_JSON ?? '{}';
+    let parsed = {};
+    try {
+      parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    } catch {
+      parsed = {};
+    }
+    return res.json({
+      placementLevel: parsed.placementLevel || '',
+      placementSkills: parsed.placementSkills || null,
+      completedSlides: parsed.completedSlides || {},
+      certifications: parsed.certifications || {},
+      mistakeBook: Array.isArray(parsed.mistakeBook) ? parsed.mistakeBook : [],
+      updatedAt: rows[0].updated_at ?? rows[0].UPDATED_AT ?? null,
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+};
+
+export const saveStudentMeta = async (req, res) => {
+  try {
+    const userId = Number(req.params.userId);
+    if (!Number.isInteger(userId)) return res.status(400).json({ error: 'ID inválido.' });
+    if (req.user?.role !== 'admin' && Number(req.user?.id) !== userId) {
+      return res.status(403).json({ error: 'Sem permissão.' });
+    }
+
+    const existingRows = await executeOracleSql(
+      'SELECT META_JSON FROM ENG_STUDENT_META WHERE USER_ID = :userId',
+      { userId }
+    );
+    let current = {};
+    if (existingRows.length) {
+      try {
+        const raw = existingRows[0].meta_json ?? existingRows[0].META_JSON ?? '{}';
+        current = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      } catch {
+        current = {};
+      }
+    }
+
+    const incoming = req.body || {};
+    const merged = {
+      placementLevel: incoming.placementLevel !== undefined ? incoming.placementLevel : (current.placementLevel || ''),
+      placementSkills: incoming.placementSkills !== undefined ? incoming.placementSkills : (current.placementSkills || null),
+      completedSlides: incoming.completedSlides !== undefined ? incoming.completedSlides : (current.completedSlides || {}),
+      certifications: incoming.certifications !== undefined ? incoming.certifications : (current.certifications || {}),
+      mistakeBook: Array.isArray(incoming.mistakeBook)
+        ? incoming.mistakeBook.slice(0, 60)
+        : (Array.isArray(current.mistakeBook) ? current.mistakeBook : []),
+    };
+
+    const metaJson = JSON.stringify(merged);
+    const ts = nowIso();
+
+    if (existingRows.length) {
+      await executeOracleSql(
+        'UPDATE ENG_STUDENT_META SET META_JSON = :metaJson, UPDATED_AT = :ts WHERE USER_ID = :userId',
+        { metaJson, ts, userId }
+      );
+    } else {
+      await executeOracleSql(
+        'INSERT INTO ENG_STUDENT_META (USER_ID, META_JSON, UPDATED_AT) VALUES (:userId, :metaJson, :ts)',
+        { userId, metaJson, ts }
+      );
+    }
+
+    return res.json({ message: 'Metadados sincronizados no Oracle ATP!', ...merged, updatedAt: ts });
   } catch (err) {
     return handleError(res, err);
   }

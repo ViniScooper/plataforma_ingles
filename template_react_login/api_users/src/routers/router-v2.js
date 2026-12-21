@@ -42,10 +42,15 @@ router.delete('/enrollments/:userId/:planId', verifyToken, verifyAdmin, h.delete
 
 // Assignments & Student Progress
 router.post('/assignments', verifyToken, verifyAdmin, h.assignExercise);
+router.post('/assignments/assign-all', verifyToken, verifyAdmin, h.assignAllToStudent);
 router.get('/progress/:userId', verifyToken, h.getStudentProgress);
 router.put('/progress/status', verifyToken, h.updateExerciseStatus);
 router.put('/progress/reset', verifyToken, verifyAdmin, h.resetExerciseStatus);
 router.delete('/progress-all', verifyToken, verifyAdmin, h.deleteAllProgress);
+
+// Student Metadata (Certificados, Nivelamento, Slides concluídos e Caderno de Erros no Oracle ATP)
+router.get('/student-meta/:userId', verifyToken, h.getStudentMeta);
+router.put('/student-meta/:userId', verifyToken, h.saveStudentMeta);
 
 // Attendance
 router.get('/attendance', verifyToken, verifyAdmin, h.getAllAttendance);

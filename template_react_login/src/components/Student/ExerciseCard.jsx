@@ -215,6 +215,27 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
             );
           })}
         </Box>
+
+        {validation && result && !result.isCorrect && (
+          <Box
+            sx={{
+              mt: 1.5,
+              p: 1.5,
+              borderRadius: 2,
+              bgcolor: 'rgba(245, 158, 11, 0.1)',
+              border: '1px solid rgba(245, 158, 11, 0.3)',
+            }}
+          >
+            <Typography variant="caption" sx={{ color: '#fcd34d', fontWeight: 700, display: 'block', mb: 0.25 }}>
+              Por que errei?
+            </Typography>
+            <Typography variant="body2" sx={{ color: '#fef3c7', fontSize: '0.84rem', lineHeight: 1.45 }}>
+              {q.explanation
+                ? q.explanation
+                : `Resposta correta: "${q.correct || q.a}". ${q.translation ? `(${q.translation})` : 'Observe a estrutura da frase e revise esta questão no Caderno de Erros.'}`}
+            </Typography>
+          </Box>
+        )}
       </Box>
     );
   };
@@ -549,6 +570,29 @@ function WritingRenderer({ exercise, answers, setAnswers, validation }) {
           />
         )}
       </Box>
+
+      {validation && (
+        <Box
+          sx={{
+            mt: 2.5,
+            p: 2,
+            borderRadius: 2.5,
+            bgcolor: 'rgba(20, 184, 166, 0.08)',
+            border: '1px solid rgba(45, 212, 191, 0.3)',
+          }}
+        >
+          <Typography variant="caption" sx={{ color: '#5eead4', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, display: 'block', mb: 0.75 }}>
+            Resposta-Modelo (Referência para comparação)
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#e2e8f0', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
+            {exercise.content?.modelAnswer
+              ? exercise.content.modelAnswer
+              : tips.length > 0
+              ? `Compare seu texto com os elementos esperados para o nível ${exercise.level || 'geral'}: ${tips.join(' • ')}. Revise concordância verbal, pontuação e clareza das frases antes da próxima prática.`
+              : `Bom envio! Compare sua escrita com o enunciado ("${prompt.slice(0, 140)}${prompt.length > 140 ? '...' : ''}") verificando tempo verbal, ortografia e clareza.`}
+          </Typography>
+        </Box>
+      )}
     </Box>
   );
 }
@@ -1827,7 +1871,7 @@ function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
 
 // ─── Main ExerciseCard ─────────────────────────────────────────────────────────
 
-export default function ExerciseCard({ exercise, onComplete }) {
+export default function ExerciseCard({ exercise, onComplete, onMistakes }) {
   const [answers, setAnswers] = useState({});
   const [validation, setValidation] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -2016,6 +2060,33 @@ export default function ExerciseCard({ exercise, onComplete }) {
         totalQuestions,
         result: { answers, validation: results, type: effectiveType },
       });
+
+      if (onMistakes && Array.isArray(results)) {
+        const sourceQuestions =
+          effectiveType === 'quiz' ? (exercise.content?.questions || []) :
+          effectiveType === 'true-false' ? (exercise.content?.statements || []) :
+          [];
+        const mistakes = results
+          .map((r, idx) => {
+            if (!r || r.isCorrect !== false) return null;
+            const qObj = sourceQuestions[idx] || {};
+            return {
+              id: `${exercise.id}-${idx}`,
+              exerciseId: exercise.id,
+              exerciseTitle: exercise.title || 'Atividade',
+              question: r.question || r.statement || r.left || r.sentence || '',
+              options: qObj.options || (effectiveType === 'true-false' ? ['True', 'False'] : null),
+              userAnswer: String(r.userAnswer ?? r.userMatchedRight ?? ''),
+              correctAnswer: String(r.correctAnswer ?? r.sentence ?? ''),
+              explanation: qObj.explanation || qObj.translation || '',
+              createdAt: new Date().toISOString(),
+            };
+          })
+          .filter((m) => m && m.question);
+        if (mistakes.length > 0) {
+          onMistakes(mistakes);
+        }
+      }
 
       if (onComplete) onComplete(validationData);
 
