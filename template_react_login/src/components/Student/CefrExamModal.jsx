@@ -463,8 +463,11 @@ export default function CefrExamModal({
                   sx={{
                     justifyContent: 'flex-start',
                     textAlign: 'left',
+                    whiteSpace: 'normal',
+                    lineHeight: 1.35,
+                    wordBreak: 'break-word',
                     py: 1.1,
-                    px: 1.75,
+                    px: 1.5,
                     borderColor: selected ? '#14b8a6' : 'rgba(255,255,255,0.1)',
                     bgcolor: selected ? 'rgba(20,184,166,0.16)' : 'transparent',
                     color: '#f8fafc',

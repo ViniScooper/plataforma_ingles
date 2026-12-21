@@ -565,7 +565,7 @@ export default function StudentPage() {
         </Box>
 
         {/* Conteúdo Principal */}
-        <Box sx={{ maxWidth: 1000, mx: 'auto', px: { xs: 2, sm: 3 }, pt: { xs: 3, sm: 4 } }}>
+        <Box sx={{ maxWidth: 1000, mx: 'auto', px: { xs: 1.5, sm: 3 }, pt: { xs: 2.5, sm: 4 }, overflowX: 'hidden' }}>
           {error && (
             <Alert severity="error" sx={{ mb: 3, borderRadius: 2.5 }} onClose={() => setError('')}>
               {error}
@@ -624,8 +624,8 @@ export default function StudentPage() {
                 />
               </Box>
 
-              <Card sx={{ p: { xs: 2.5, sm: 4 } }}>
-                <Typography variant="h5" sx={{ fontWeight: 700, letterSpacing: '-0.02em', mb: 0.5 }}>
+              <Card sx={{ p: { xs: 1.75, sm: 3.5 } }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.02em', mb: 0.5, fontSize: { xs: '1.1rem', sm: '1.35rem' } }}>
                   {activeExerciseEntry.exercise?.title}
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mb: 3 }}>

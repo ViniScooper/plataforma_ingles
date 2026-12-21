@@ -60,10 +60,10 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
 
     return (
       <Box key={idx} sx={{ animation: 'fadeIn 0.25s ease' }}>
-        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5, mb: 2 }}>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#fff', fontSize: '1.08rem', display: 'flex', gap: 1, alignItems: 'center' }}>
-              <span style={{ color: '#00b4d8', fontWeight: 900 }}>{idx + 1}.</span> {q.question || q.q}
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'flex-start' }, justifyContent: 'space-between', gap: 1.25, mb: 2 }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#fff', fontSize: { xs: '0.96rem', sm: '1.08rem' }, lineHeight: 1.45, wordBreak: 'break-word' }}>
+              <span style={{ color: '#00b4d8', fontWeight: 900, marginRight: 6 }}>{idx + 1}.</span>{q.question || q.q}
             </Typography>
             {q.translation && (
               <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)', display: 'block', mt: 0.5, fontStyle: 'italic' }}>
@@ -327,7 +327,7 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
           {renderSingleQuestion(questions[currentStep], currentStep)}
 
           {/* Carousel Footer Navigation */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 3, pt: 2, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.25, mt: 3, pt: 2, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
             <Button
               variant="outlined"
               disabled={currentStep === 0}
@@ -338,8 +338,9 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                 textTransform: 'none',
                 color: '#fff',
                 borderColor: 'rgba(255,255,255,0.2)',
-                px: 3,
+                px: { xs: 1.75, sm: 3 },
                 py: 0.9,
+                fontSize: { xs: '0.82rem', sm: '0.9rem' },
                 '&:hover': { borderColor: '#00b4d8', bgcolor: 'rgba(0,180,216,0.08)' }
               }}
             >
@@ -356,13 +357,14 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                   textTransform: 'none',
                   bgcolor: '#00b4d8',
                   color: '#fff',
-                  px: 3,
+                  px: { xs: 1.75, sm: 3 },
                   py: 0.9,
+                  fontSize: { xs: '0.82rem', sm: '0.9rem' },
                   boxShadow: '0 4px 15px rgba(0,180,216,0.3)',
                   '&:hover': { bgcolor: '#0096c7' }
                 }}
               >
-                Próxima Questão ➡️
+                Próxima ➡️
               </Button>
             ) : (
               <Chip
@@ -387,7 +389,7 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
 // --- Text (reading) ---
 function TextRenderer({ exercise }) {
   return (
-    <Box sx={{ p: 4, backgroundColor: 'rgba(0, 180, 216, 0.04)', borderLeft: '4px solid #00b4d8', borderRadius: 4, mb: 3, animation: 'fadeIn 0.3s ease' }}>
+    <Box sx={{ p: { xs: 2, sm: 3.5 }, backgroundColor: 'rgba(0, 180, 216, 0.04)', borderLeft: '4px solid #00b4d8', borderRadius: 3, mb: 3, animation: 'fadeIn 0.3s ease' }}>
       <Typography variant="subtitle2" sx={{ color: '#00b4d8', mb: 2, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
         📖 Reading Passage:
       </Typography>
@@ -457,7 +459,7 @@ function GapFillRenderer({ exercise, answers, setAnswers }) {
   }
 
   return (
-    <Box sx={{ p: 4, backgroundColor: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 4, mb: 3, animation: 'fadeIn 0.3s ease' }}>
+    <Box sx={{ p: { xs: 2, sm: 3.5 }, backgroundColor: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 3, mb: 3, animation: 'fadeIn 0.3s ease' }}>
       <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.4)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, display: 'block', mb: 2 }}>
         ✏️ Complete as lacunas com as palavras correspondentes:
       </Typography>
@@ -1189,7 +1191,7 @@ function MatchingRenderer({ exercise, answers, setAnswers, validation, shuffledR
         )}
       </Box>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: { xs: 1.5, md: 3.5 } }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: { xs: 1, md: 3.5 } }}>
         {/* Left column */}
         <Box>
           <Typography variant="caption" sx={{ fontWeight: 800, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: 1, display: 'block', mb: 2, fontSize: { xs: '0.7rem', md: '0.75rem' } }}>
@@ -1436,15 +1438,16 @@ function FlashcardsRenderer({ exercise, onAllSeen }) {
       </Box>
 
       {/* Navigation */}
-      <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center' }}>
+      <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', width: '100%' }}>
         <Button
           variant="outlined"
           onClick={handlePrev}
           disabled={current === 0}
           sx={{ 
             borderRadius: 3.5, 
-            px: 4.5, 
-            py: 1.2,
+            px: { xs: 2, sm: 4.5 }, 
+            py: 1.1,
+            flex: { xs: 1, sm: 'none' },
             color: '#fff',
             borderColor: 'rgba(255,255,255,0.15)',
             fontWeight: 800,
@@ -1460,8 +1463,9 @@ function FlashcardsRenderer({ exercise, onAllSeen }) {
           onClick={handleNext}
           sx={{ 
             borderRadius: 3.5, 
-            px: 4.5, 
-            py: 1.2,
+            px: { xs: 2, sm: 4.5 }, 
+            py: 1.1,
+            flex: { xs: 1, sm: 'none' },
             fontWeight: 800,
             textTransform: 'none',
             background: 'linear-gradient(135deg, #00b4d8, #0077b6)', 

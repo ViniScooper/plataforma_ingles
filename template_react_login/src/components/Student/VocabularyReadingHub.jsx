@@ -272,6 +272,9 @@ export default function VocabularyReadingHub() {
                           sx={{
                             justifyContent: 'flex-start',
                             textAlign: 'left',
+                            whiteSpace: 'normal',
+                            lineHeight: 1.35,
+                            wordBreak: 'break-word',
                             py: 1,
                             px: 1.5,
                             borderColor: showRight ? '#22c55e' : showWrong ? '#f87171' : selected ? '#14b8a6' : 'rgba(255,255,255,0.1)',
