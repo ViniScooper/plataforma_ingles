@@ -425,6 +425,19 @@ export default function AdminPage() {
     }
   };
 
+  const handleAssignAllToStudent = async (student) => {
+    try {
+      setError('');
+      const res = await apiClient.post('/assignments/assign-all', { userId: student.id });
+      flashNotice(`Trilha completa liberada para ${student.name} (${res.data?.totalAssigned || 'todas'} atividades).`);
+      if (selectedMonitorStudent?.id === student.id) {
+        await handleSelectStudentProgress(student);
+      }
+    } catch (err) {
+      setError('Erro ao liberar trilha completa: ' + (err.response?.data?.error || err.message));
+    }
+  };
+
   const handleAssignExercises = async () => {
     if (!selectedMonitorStudent || selectedExercisesToAssign.length === 0) return;
     try {
@@ -975,9 +988,18 @@ export default function AdminPage() {
                     </FormControl>
 
                     {selectedMonitorStudent && (
-                      <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setOpenAssignDialog(true)}>
-                        Atribuir atividades
-                      </Button>
+                      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                        <Button
+                          variant="outlined"
+                          onClick={() => handleAssignAllToStudent(selectedMonitorStudent)}
+                          sx={{ borderColor: 'rgba(20,184,166,0.45)', color: '#5eead4' }}
+                        >
+                          Liberar trilha completa (A1–C2)
+                        </Button>
+                        <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setOpenAssignDialog(true)}>
+                          Atribuir atividades
+                        </Button>
+                      </Box>
                     )}
                   </Box>
 

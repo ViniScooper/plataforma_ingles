@@ -56,38 +56,43 @@ const createWiseTheme = (mode) =>
     palette: {
       mode,
       primary: {
-        main: mode === 'dark' ? '#14b8a6' : '#0f766e',
-        light: '#2dd4bf',
-        dark: '#0f766e',
-        contrastText: mode === 'dark' ? '#041214' : '#ffffff',
+        main: mode === 'dark' ? '#6366f1' : '#4f46e5',
+        light: '#818cf8',
+        dark: '#4338ca',
+        contrastText: '#ffffff',
       },
       secondary: {
-        main: '#0ea5e9',
+        main: '#f59e0b',
+        contrastText: '#ffffff',
       },
-      success: { main: '#22c55e' },
+      success: { main: '#10b981' },
       warning: { main: '#f59e0b' },
-      error: { main: '#f87171' },
+      error: { main: mode === 'dark' ? '#f87171' : '#ef4444' },
       background: {
-        default: mode === 'dark' ? '#080c12' : '#f4f7fa',
-        paper: mode === 'dark' ? '#0f1722' : '#ffffff',
+        default: mode === 'dark' ? '#0b1120' : '#f8fafc',
+        paper: mode === 'dark' ? '#111827' : '#ffffff',
       },
       text: {
         primary: mode === 'dark' ? '#f8fafc' : '#0f172a',
         secondary: mode === 'dark' ? '#94a3b8' : '#475569',
       },
+      divider: mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.09)',
     },
     typography: {
       fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      h4: { fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif', fontWeight: 800 },
+      h5: { fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif', fontWeight: 800 },
+      h6: { fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif', fontWeight: 800 },
       button: { fontWeight: 600, textTransform: 'none' },
     },
     components: {
       MuiCard: {
         styleOverrides: {
           root: {
-            background: mode === 'dark' ? 'rgba(15, 23, 34, 0.85)' : '#ffffff',
-            border: mode === 'dark' ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.09)',
+            background: mode === 'dark' ? 'rgba(17, 24, 39, 0.92)' : '#ffffff',
+            border: mode === 'dark' ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.08)',
             borderRadius: 16,
-            boxShadow: mode === 'dark' ? 'none' : '0 2px 10px rgba(15, 23, 42, 0.04)',
+            boxShadow: mode === 'dark' ? 'none' : '0 4px 20px rgba(15, 23, 42, 0.05)',
           },
         },
       },
@@ -101,10 +106,10 @@ const createWiseTheme = (mode) =>
           root: {
             '& .MuiOutlinedInput-root': {
               borderRadius: 10,
-              backgroundColor: mode === 'dark' ? 'rgba(8, 12, 18, 0.7)' : '#f8fafc',
-              '& fieldset': { borderColor: mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.16)' },
-              '&:hover fieldset': { borderColor: 'rgba(20, 184, 166, 0.45)' },
-              '&.Mui-focused fieldset': { borderColor: '#14b8a6' },
+              backgroundColor: mode === 'dark' ? 'rgba(11, 17, 32, 0.7)' : '#f8fafc',
+              '& fieldset': { borderColor: mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.16)' },
+              '&:hover fieldset': { borderColor: 'rgba(79, 70, 229, 0.45)' },
+              '&.Mui-focused fieldset': { borderColor: '#4f46e5' },
             },
           },
         },
@@ -113,16 +118,70 @@ const createWiseTheme = (mode) =>
   });
 
 const TYPE_META = {
-  quiz: { label: 'Quiz', color: '#2dd4bf' },
+  quiz: { label: 'Quiz', color: '#818cf8' },
   writing: { label: 'Escrita', color: '#38bdf8' },
   'true-false': { label: 'V ou F', color: '#a78bfa' },
-  'sentence-order': { label: 'Frases', color: '#fbbf24' },
+  'sentence-order': { label: 'Frases', color: '#f59e0b' },
   matching: { label: 'Relacionar', color: '#f472b6' },
-  flashcards: { label: 'Flashcards', color: '#34d399' },
+  flashcards: { label: 'Flashcards', color: '#10b981' },
   speaking: { label: 'Pronúncia', color: '#60a5fa' },
   'gap-fill': { label: 'Completar', color: '#fb923c' },
   text: { label: 'Leitura', color: '#94a3b8' },
 };
+
+function getTodayKey(userId) {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `wise_daily_${userId || 'guest'}_${yyyy}-${mm}-${dd}`;
+}
+
+function ProgressRing({ value = 0, size = 46, stroke = 4.5, color = '#4f46e5', trackColor = 'rgba(15,23,42,0.09)', textColor = '#0f172a', label }) {
+  const clamped = Math.max(0, Math.min(100, Number(value) || 0));
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <Box sx={{ position: 'relative', width: size, height: size, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)' }}>
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={trackColor}
+          strokeWidth={stroke}
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          style={{ transition: 'stroke-dashoffset 0.35s ease' }}
+        />
+      </svg>
+      <Typography
+        component="span"
+        sx={{
+          position: 'absolute',
+          fontSize: size >= 46 ? '0.68rem' : '0.64rem',
+          fontWeight: 800,
+          color: textColor,
+          lineHeight: 1,
+        }}
+      >
+        {label !== undefined ? label : `${clamped}%`}
+      </Typography>
+    </Box>
+  );
+}
 
 function getInitials(name = '') {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -153,28 +212,107 @@ export default function StudentPage() {
 
   // Focused study mode
   const [activeExerciseEntry, setActiveExerciseEntry] = useState(null);
-  // Theme mode: 'dark' | 'light'
-  const [themeMode, setThemeMode] = useState(() => localStorage.getItem('wise_theme_mode') || 'dark');
+  // Theme mode: 'light' (padrão EdTech Moderna) | 'dark'
+  const [themeMode, setThemeMode] = useState(() => localStorage.getItem('wise_theme_mode_v2') || 'light');
   const wiseTheme = useMemo(() => createWiseTheme(themeMode), [themeMode]);
   const isDark = themeMode === 'dark';
 
   const toggleThemeMode = () => {
     setThemeMode((prev) => {
       const next = prev === 'dark' ? 'light' : 'dark';
-      localStorage.setItem('wise_theme_mode', next);
+      localStorage.setItem('wise_theme_mode_v2', next);
       return next;
     });
   };
 
-  // Placement test modal & saved level
+  // Meta diária (atividades concluídas hoje)
+  const DAILY_GOAL = 3;
+  const [dailyDoneCount, setDailyDoneCount] = useState(() => {
+    try {
+      return Number(localStorage.getItem(getTodayKey(user?.id)) || 0);
+    } catch {
+      return 0;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      setDailyDoneCount(Number(localStorage.getItem(getTodayKey(user?.id)) || 0));
+    } catch {
+      setDailyDoneCount(0);
+    }
+  }, [user?.id]);
+
+  // Placement test modal & saved level (sincronizado com Oracle ATP)
   const [showPlacementTest, setShowPlacementTest] = useState(false);
   const [placementLevel, setPlacementLevel] = useState(() => localStorage.getItem(`wise_placement_${user?.id || 'guest'}`) || '');
+  const [placementSkills, setPlacementSkills] = useState(() => {
+    try {
+      const saved = localStorage.getItem(`wise_placement_skills_${user?.id || 'guest'}`);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [mistakeBook, setMistakeBook] = useState(() => {
+    try {
+      const saved = localStorage.getItem(`wise_mistakes_${user?.id || 'guest'}`);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [activeReviewMistake, setActiveReviewMistake] = useState(null);
+  const [reviewFeedback, setReviewFeedback] = useState(null); // { isCorrect, message }
 
-  const handleSavePlacementResult = (lvlId) => {
+  const syncMetaToCloud = async (patch) => {
+    if (!user?.id) return;
+    try {
+      await apiClient.put(`/student-meta/${user.id}`, patch);
+    } catch {
+      // Falha silenciosa — mantém cópia local no localStorage
+    }
+  };
+
+  const handleSavePlacementResult = (lvlId, skills = null) => {
     setPlacementLevel(lvlId);
     try {
       localStorage.setItem(`wise_placement_${user?.id || 'guest'}`, lvlId);
     } catch {}
+    const patch = { placementLevel: lvlId };
+    if (Array.isArray(skills)) {
+      setPlacementSkills(skills);
+      patch.placementSkills = skills;
+      try {
+        localStorage.setItem(`wise_placement_skills_${user?.id || 'guest'}`, JSON.stringify(skills));
+      } catch {}
+    }
+    syncMetaToCloud(patch);
+  };
+
+  const handleRecordMistakes = (newMistakes) => {
+    if (!Array.isArray(newMistakes) || newMistakes.length === 0) return;
+    setMistakeBook((prev) => {
+      const map = new Map(prev.map((m) => [m.id, m]));
+      newMistakes.forEach((m) => map.set(m.id, m));
+      const updated = Array.from(map.values()).slice(0, 60);
+      try {
+        localStorage.setItem(`wise_mistakes_${user?.id || 'guest'}`, JSON.stringify(updated));
+      } catch {}
+      syncMetaToCloud({ mistakeBook: updated });
+      return updated;
+    });
+  };
+
+  const handleResolveMistake = (mistakeId) => {
+    setMistakeBook((prev) => {
+      const updated = prev.filter((m) => m.id !== mistakeId);
+      try {
+        localStorage.setItem(`wise_mistakes_${user?.id || 'guest'}`, JSON.stringify(updated));
+      } catch {}
+      syncMetaToCloud({ mistakeBook: updated });
+      return updated;
+    });
   };
 
   // Active slide deck lesson (null | lesson object)
@@ -196,6 +334,7 @@ export default function StudentPage() {
     try {
       localStorage.setItem(`wise_cefr_certs_${user?.id || 'guest'}`, JSON.stringify(updated));
     } catch {}
+    syncMetaToCloud({ certifications: updated });
   };
   const [completedSlidesMap, setCompletedSlidesMap] = useState(() => {
     try {
@@ -220,6 +359,7 @@ export default function StudentPage() {
     try {
       localStorage.setItem(`wise_cefr_slides_done_${user?.id || 'guest'}`, JSON.stringify(updated));
     } catch {}
+    syncMetaToCloud({ completedSlides: updated });
     setActiveSlideLesson(null);
     setSelectedLessonId(lessonId);
     const firstPendingInLesson = assignedExercises.find(
@@ -235,15 +375,57 @@ export default function StudentPage() {
     try {
       if (!silent) setLoading(true);
       setError('');
-      const [progRes, attRes, userRes] = await Promise.all([
+      const [progRes, attRes, userRes, metaRes] = await Promise.all([
         apiClient.get(`/progress/${user.id}`),
         apiClient.get(`/attendance/${user.id}`),
         apiClient.get(`/users/${user.id}`),
+        apiClient.get(`/student-meta/${user.id}`).catch(() => ({ data: {} })),
       ]);
       const progress = Array.isArray(progRes.data) ? progRes.data : [];
       setAssignedExercises(progress);
       setAttendanceRecords(Array.isArray(attRes.data) ? attRes.data : []);
       setStreak(userRes.data?.streak || 0);
+
+      // Sincroniza metadados do Oracle ATP (ou envia backup local se o banco ainda estiver vazio)
+      const cloudMeta = metaRes?.data || {};
+      const localPatch = {};
+      if (cloudMeta.placementLevel) {
+        setPlacementLevel(cloudMeta.placementLevel);
+        try { localStorage.setItem(`wise_placement_${user.id}`, cloudMeta.placementLevel); } catch {}
+      } else {
+        const localLvl = localStorage.getItem(`wise_placement_${user.id}`);
+        if (localLvl) localPatch.placementLevel = localLvl;
+      }
+
+      if (Array.isArray(cloudMeta.placementSkills) && cloudMeta.placementSkills.length > 0) {
+        setPlacementSkills(cloudMeta.placementSkills);
+        try { localStorage.setItem(`wise_placement_skills_${user.id}`, JSON.stringify(cloudMeta.placementSkills)); } catch {}
+      }
+
+      if (cloudMeta.completedSlides && Object.keys(cloudMeta.completedSlides).length > 0) {
+        setCompletedSlidesMap(cloudMeta.completedSlides);
+        try { localStorage.setItem(`wise_cefr_slides_done_${user.id}`, JSON.stringify(cloudMeta.completedSlides)); } catch {}
+      } else if (Object.keys(completedSlidesMap).length > 0) {
+        localPatch.completedSlides = completedSlidesMap;
+      }
+
+      if (cloudMeta.certifications && Object.keys(cloudMeta.certifications).length > 0) {
+        setCertifications(cloudMeta.certifications);
+        try { localStorage.setItem(`wise_cefr_certs_${user.id}`, JSON.stringify(cloudMeta.certifications)); } catch {}
+      } else if (Object.keys(certifications).length > 0) {
+        localPatch.certifications = certifications;
+      }
+
+      if (Array.isArray(cloudMeta.mistakeBook) && cloudMeta.mistakeBook.length > 0) {
+        setMistakeBook(cloudMeta.mistakeBook);
+        try { localStorage.setItem(`wise_mistakes_${user.id}`, JSON.stringify(cloudMeta.mistakeBook)); } catch {}
+      } else if (mistakeBook.length > 0) {
+        localPatch.mistakeBook = mistakeBook;
+      }
+
+      if (!silent && Object.keys(localPatch).length > 0) {
+        apiClient.put(`/student-meta/${user.id}`, localPatch).catch(() => {});
+      }
 
       // Keep active focus exercise synced if open
       setActiveExerciseEntry((prev) => {
@@ -336,6 +518,12 @@ export default function StudentPage() {
   );
 
   const handleExerciseComplete = async () => {
+    try {
+      const key = getTodayKey(user?.id);
+      const next = Number(localStorage.getItem(key) || 0) + 1;
+      localStorage.setItem(key, String(next));
+      setDailyDoneCount(next);
+    } catch {}
     await loadData(true);
   };
 
@@ -378,9 +566,9 @@ export default function StudentPage() {
           sx={{
             mb: 3,
             borderRadius: 2.5,
-            bgcolor: 'rgba(34, 197, 94, 0.1)',
-            border: '1px solid rgba(34, 197, 94, 0.25)',
-            color: '#e2e8f0',
+            bgcolor: isDark ? 'rgba(16, 185, 129, 0.12)' : 'rgba(16, 185, 129, 0.08)',
+            border: '1px solid rgba(16, 185, 129, 0.28)',
+            color: isDark ? '#e2e8f0' : '#0f172a',
           }}
         >
           {entry.exercise?.type === 'writing'
@@ -397,8 +585,8 @@ export default function StudentPage() {
             sx={{
               p: 2.5,
               borderRadius: 2.5,
-              bgcolor: 'rgba(8, 12, 18, 0.65)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              bgcolor: 'rgba(15, 23, 42, 0.7)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
               mb: 3,
             }}
           >
@@ -448,7 +636,7 @@ export default function StudentPage() {
             variant="outlined"
             startIcon={<ReplayRoundedIcon />}
             onClick={() => handleRedoExercise(entry)}
-            sx={{ borderColor: 'rgba(255,255,255,0.16)', color: '#cbd5e1' }}
+            sx={{ borderColor: 'rgba(255,255,255,0.2)', color: '#e2e8f0' }}
           >
             Refazer atividade
           </Button>
@@ -466,8 +654,8 @@ export default function StudentPage() {
         sx={{
           minHeight: '100dvh',
           background: isDark
-            ? 'radial-gradient(600px circle at 10% 0%, rgba(20, 184, 166, 0.08), transparent 55%), radial-gradient(500px circle at 90% 100%, rgba(14, 165, 233, 0.07), transparent 55%), #080c12'
-            : '#f4f7fa',
+            ? 'radial-gradient(640px circle at 10% 0%, rgba(99, 102, 241, 0.14), transparent 55%), radial-gradient(520px circle at 90% 100%, rgba(245, 158, 11, 0.08), transparent 55%), #0b1120'
+            : 'radial-gradient(640px circle at 8% 0%, rgba(79, 70, 229, 0.06), transparent 55%), radial-gradient(520px circle at 92% 100%, rgba(245, 158, 11, 0.05), transparent 55%), #f8fafc',
           color: 'text.primary',
           pb: 8,
           transition: 'background 0.25s ease',
@@ -480,10 +668,10 @@ export default function StudentPage() {
             position: 'sticky',
             top: 0,
             zIndex: 20,
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
-            bgcolor: isDark ? 'rgba(8, 12, 18, 0.84)' : 'rgba(255, 255, 255, 0.88)',
-            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.07)' : '1px solid rgba(15, 23, 42, 0.08)',
+            backdropFilter: 'blur(14px)',
+            WebkitBackdropFilter: 'blur(14px)',
+            bgcolor: isDark ? 'rgba(11, 17, 32, 0.88)' : 'rgba(255, 255, 255, 0.92)',
+            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.08)',
           }}
         >
           <Box
@@ -513,34 +701,34 @@ export default function StudentPage() {
                 component="img"
                 src="/wiseenglish_logo.svg"
                 alt="WiseEnglish"
-                sx={{ width: 32, height: 32, borderRadius: '8px' }}
+                sx={{ width: 32, height: 32, borderRadius: '9px' }}
               />
-              <Typography sx={{ fontWeight: 700, fontSize: '1.05rem', letterSpacing: '-0.02em', color: 'text.primary' }}>
-                Wise<span style={{ color: '#14b8a6' }}>English</span>
+              <Typography sx={{ fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif', fontWeight: 800, fontSize: '1.08rem', letterSpacing: '-0.03em', color: 'text.primary' }}>
+                Wise<span style={{ color: isDark ? '#818cf8' : '#4f46e5' }}>English</span>
               </Typography>
             </Box>
 
             {/* Indicadores discretos + usuário simples + sair */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 } }}>
               <Chip
-                icon={<LocalFireDepartmentRoundedIcon sx={{ fontSize: 16, color: '#fb923c !important' }} />}
+                icon={<LocalFireDepartmentRoundedIcon sx={{ fontSize: 16, color: '#f59e0b !important' }} />}
                 label={`${streak}d`}
                 size="small"
                 sx={{
-                  bgcolor: 'rgba(251, 146, 60, 0.1)',
-                  color: '#fdba74',
-                  border: '1px solid rgba(251, 146, 60, 0.2)',
-                  fontWeight: 600,
+                  bgcolor: isDark ? 'rgba(245, 158, 11, 0.14)' : 'rgba(245, 158, 11, 0.12)',
+                  color: isDark ? '#fcd34d' : '#b45309',
+                  border: isDark ? '1px solid rgba(245, 158, 11, 0.28)' : '1px solid rgba(245, 158, 11, 0.3)',
+                  fontWeight: 700,
                 }}
               />
               <Chip
                 label={`${progressPercent}%`}
                 size="small"
                 sx={{
-                  bgcolor: 'rgba(20, 184, 166, 0.12)',
-                  color: '#5eead4',
-                  border: '1px solid rgba(20, 184, 166, 0.22)',
-                  fontWeight: 600,
+                  bgcolor: isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.12)',
+                  color: isDark ? '#34d399' : '#047857',
+                  border: isDark ? '1px solid rgba(16, 185, 129, 0.28)' : '1px solid rgba(16, 185, 129, 0.28)',
+                  fontWeight: 700,
                   display: { xs: 'none', sm: 'inline-flex' },
                 }}
               />
@@ -550,11 +738,11 @@ export default function StudentPage() {
                     width: 30,
                     height: 30,
                     borderRadius: '50%',
-                    bgcolor: isDark ? 'rgba(20, 184, 166, 0.16)' : 'rgba(15, 118, 110, 0.12)',
-                    border: '1px solid rgba(20, 184, 166, 0.35)',
-                    color: isDark ? '#5eead4' : '#0f766e',
+                    bgcolor: isDark ? 'rgba(99, 102, 241, 0.2)' : 'rgba(79, 70, 229, 0.12)',
+                    border: isDark ? '1px solid rgba(129, 140, 248, 0.4)' : '1px solid rgba(79, 70, 229, 0.3)',
+                    color: isDark ? '#a5b4fc' : '#4f46e5',
                     fontSize: '0.75rem',
-                    fontWeight: 700,
+                    fontWeight: 800,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -661,15 +849,15 @@ export default function StudentPage() {
                   size="small"
                   label={TYPE_META[activeExerciseEntry.exercise?.type]?.label || activeExerciseEntry.exercise?.type}
                   sx={{
-                    bgcolor: 'rgba(20, 184, 166, 0.12)',
-                    color: '#5eead4',
-                    border: '1px solid rgba(20, 184, 166, 0.25)',
-                    fontWeight: 600,
+                    bgcolor: isDark ? 'rgba(99, 102, 241, 0.16)' : 'rgba(79, 70, 229, 0.1)',
+                    color: isDark ? '#a5b4fc' : '#4f46e5',
+                    border: isDark ? '1px solid rgba(129, 140, 248, 0.32)' : '1px solid rgba(79, 70, 229, 0.22)',
+                    fontWeight: 700,
                   }}
                 />
               </Box>
 
-              <Card sx={{ p: { xs: 1.5, sm: 2.5 }, bgcolor: '#0f1722', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <Card sx={{ p: { xs: 1.5, sm: 2.5 }, bgcolor: '#0f172a', color: '#f8fafc', border: '1px solid rgba(99, 102, 241, 0.28)' }}>
                 <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
                   <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.02em', color: '#f8fafc', fontSize: { xs: '1.02rem', sm: '1.2rem' } }}>
                     {activeExerciseEntry.exercise?.title}
@@ -685,6 +873,7 @@ export default function StudentPage() {
                   <ExerciseCard
                     exercise={{ ...(activeExerciseEntry.exercise || {}), userId: user?.id }}
                     onComplete={handleExerciseComplete}
+                    onMistakes={handleRecordMistakes}
                   />
                 )}
               </Card>
@@ -696,11 +885,18 @@ export default function StudentPage() {
                 <Button
                   startIcon={<ArrowBackIcon />}
                   onClick={() => setSelectedModule(null)}
-                  sx={{ color: '#94a3b8', px: 1, '&:hover': { color: '#f8fafc', bgcolor: 'rgba(255,255,255,0.04)' } }}
+                  sx={{
+                    color: 'text.secondary',
+                    px: 1,
+                    '&:hover': {
+                      color: 'text.primary',
+                      bgcolor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)',
+                    },
+                  }}
                 >
                   Voltar aos módulos
                 </Button>
-                <Typography variant="caption" sx={{ color: '#94a3b8', fontWeight: 600 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   {currentModuleObj.code} • {currentModuleCompleted} de {currentModuleExercises.length} atividades concluídas ({currentModulePercent}%)
                 </Typography>
               </Box>
@@ -778,9 +974,10 @@ export default function StudentPage() {
                   p: { xs: 2.5, sm: 3.5 },
                   mb: 3,
                   background: isDark
-                    ? 'linear-gradient(135deg, rgba(15, 23, 34, 0.95) 0%, rgba(15, 36, 44, 0.85) 100%)'
-                    : 'linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%)',
+                    ? `linear-gradient(135deg, #111827 0%, ${currentLessonObj.accent}26 100%)`
+                    : `linear-gradient(135deg, #ffffff 0%, ${currentLessonObj.accent}12 100%)`,
                   border: `1px solid ${currentLessonObj.accent}44`,
+                  borderLeft: `4px solid ${currentLessonObj.accent}`,
                 }}
               >
                 <Box
@@ -800,28 +997,28 @@ export default function StudentPage() {
                         sx={{
                           height: 22,
                           fontWeight: 700,
-                          bgcolor: `${currentLessonObj.accent}22`,
+                          bgcolor: `${currentLessonObj.accent}20`,
                           color: currentLessonObj.accent,
                         }}
                       />
                       {completedSlidesMap[currentLessonObj.id] && (
                         <Chip
                           size="small"
-                          icon={<CheckCircleRoundedIcon sx={{ fontSize: 14, color: '#4ade80 !important' }} />}
+                          icon={<CheckCircleRoundedIcon sx={{ fontSize: 14, color: '#10b981 !important' }} />}
                           label="Slides concluídos"
                           sx={{
                             height: 22,
-                            fontWeight: 600,
-                            bgcolor: 'rgba(34, 197, 94, 0.12)',
-                            color: '#86efac',
+                            fontWeight: 700,
+                            bgcolor: 'rgba(16, 185, 129, 0.14)',
+                            color: isDark ? '#6ee7b7' : '#047857',
                           }}
                         />
                       )}
                     </Box>
-                    <Typography variant="h5" sx={{ fontWeight: 700, letterSpacing: '-0.02em', mt: 1 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: '-0.02em', mt: 1, color: 'text.primary' }}>
                       {currentLessonObj.title}
                     </Typography>
-                    <Typography variant="body2" sx={{ color: '#94a3b8', mt: 0.5 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
                       {currentLessonObj.subtitle}
                     </Typography>
                   </Box>
@@ -833,12 +1030,16 @@ export default function StudentPage() {
                       onClick={() => setActiveSlideLesson(currentLessonObj)}
                       sx={
                         completedSlidesMap[currentLessonObj.id]
-                          ? { borderColor: 'rgba(45, 212, 191, 0.35)', color: '#5eead4' }
+                          ? {
+                              borderColor: isDark ? 'rgba(129, 140, 248, 0.45)' : 'rgba(79, 70, 229, 0.35)',
+                              color: isDark ? '#a5b4fc' : '#4f46e5',
+                            }
                           : {
                               px: 2.5,
-                              background: 'linear-gradient(135deg, #0f766e, #14b8a6)',
+                              background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
                               color: '#ffffff',
-                              '&:hover': { background: 'linear-gradient(135deg, #115e59, #0d9488)' },
+                              boxShadow: '0 8px 20px rgba(79, 70, 229, 0.25)',
+                              '&:hover': { filter: 'brightness(1.06)' },
                             }
                       }
                     >
@@ -884,23 +1085,25 @@ export default function StudentPage() {
                                   ? {
                                       px: 2.25,
                                       background: 'linear-gradient(135deg, #d97706, #f59e0b)',
-                                      color: '#041214',
+                                      color: '#ffffff',
                                       fontWeight: 700,
+                                      boxShadow: '0 8px 18px rgba(217, 119, 6, 0.28)',
                                       '&:hover': { filter: 'brightness(1.08)' },
                                     }
                                   : examUnlocked
                                   ? {
                                       px: 2.25,
-                                      background: 'linear-gradient(135deg, #0ea5e9, #14b8a6)',
+                                      background: 'linear-gradient(135deg, #f59e0b, #ea580c)',
                                       color: '#ffffff',
                                       fontWeight: 700,
+                                      boxShadow: '0 8px 18px rgba(245, 158, 11, 0.28)',
                                     }
                                   : {
-                                      borderColor: 'rgba(255,255,255,0.12)',
-                                      color: '#64748b !important',
+                                      borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.16)',
+                                      color: isDark ? '#64748b !important' : '#64748b !important',
                                       '&.Mui-disabled': {
-                                        borderColor: 'rgba(255,255,255,0.08)',
-                                        color: '#64748b',
+                                        borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.12)',
+                                        color: isDark ? '#64748b' : '#64748b',
                                       },
                                     }
                               }
@@ -925,11 +1128,15 @@ export default function StudentPage() {
                           completedSlidesMap[currentLessonObj.id]
                             ? {
                                 px: 2.5,
-                                background: 'linear-gradient(135deg, #0f766e, #14b8a6)',
+                                background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
                                 color: '#ffffff',
-                                '&:hover': { background: 'linear-gradient(135deg, #115e59, #0d9488)' },
+                                boxShadow: '0 8px 20px rgba(79, 70, 229, 0.25)',
+                                '&:hover': { filter: 'brightness(1.06)' },
                               }
-                            : { borderColor: 'rgba(255,255,255,0.16)', color: '#e2e8f0' }
+                            : {
+                                borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(15,23,42,0.22)',
+                                color: 'text.primary',
+                              }
                         }
                       >
                         Passo 2: Praticar
@@ -944,12 +1151,12 @@ export default function StudentPage() {
                     variant="determinate"
                     value={currentModulePercent}
                     sx={{
-                      height: 6,
+                      height: 7,
                       borderRadius: 99,
-                      bgcolor: 'rgba(255,255,255,0.07)',
+                      bgcolor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)',
                       '& .MuiLinearProgress-bar': {
                         borderRadius: 99,
-                        background: `linear-gradient(90deg, ${currentModuleObj.accent}, #2dd4bf)`,
+                        background: `linear-gradient(90deg, ${currentModuleObj.accent}, #10b981)`,
                       },
                     }}
                   />
@@ -980,10 +1187,10 @@ export default function StudentPage() {
                       onClick={() => setStatusFilter(f.key)}
                       sx={{
                         fontWeight: 600,
-                        bgcolor: statusFilter === f.key ? '#14b8a6' : isDark ? 'rgba(15, 23, 34, 0.85)' : '#ffffff',
-                        color: statusFilter === f.key ? '#041214' : 'text.primary',
+                        bgcolor: statusFilter === f.key ? (isDark ? '#6366f1' : '#4f46e5') : isDark ? 'rgba(17, 24, 39, 0.9)' : '#ffffff',
+                        color: statusFilter === f.key ? '#ffffff' : 'text.primary',
                         border: '1px solid',
-                        borderColor: 'divider',
+                        borderColor: statusFilter === f.key ? 'transparent' : 'divider',
                       }}
                     />
                   ))}
@@ -993,10 +1200,10 @@ export default function StudentPage() {
                     onClick={() => setSelectedLessonId(selectedLessonId === 'all' ? currentModuleLessons[0].id : 'all')}
                     sx={{
                       fontWeight: 600,
-                      bgcolor: selectedLessonId === 'all' ? 'rgba(14,165,233,0.18)' : 'background.paper',
-                      color: selectedLessonId === 'all' ? (isDark ? '#7dd3fc' : '#0369a1') : 'text.secondary',
+                      bgcolor: selectedLessonId === 'all' ? (isDark ? 'rgba(99, 102, 241, 0.22)' : 'rgba(79, 70, 229, 0.1)') : 'background.paper',
+                      color: selectedLessonId === 'all' ? (isDark ? '#a5b4fc' : '#4f46e5') : 'text.secondary',
                       border: '1px solid',
-                      borderColor: 'divider',
+                      borderColor: selectedLessonId === 'all' ? 'rgba(79, 70, 229, 0.35)' : 'divider',
                     }}
                   />
                 </Box>
@@ -1019,7 +1226,7 @@ export default function StudentPage() {
 
               {filteredExercises.length === 0 ? (
                 <Card sx={{ p: 5, textAlign: 'center' }}>
-                  <Typography variant="body1" sx={{ color: '#94a3b8' }}>
+                  <Typography variant="body1" color="text.secondary">
                     Nenhuma atividade encontrada neste filtro.
                   </Typography>
                 </Card>
@@ -1027,7 +1234,7 @@ export default function StudentPage() {
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {filteredExercises.map((entry) => {
                     const isDone = entry.status === 'completed';
-                    const typeInfo = TYPE_META[entry.exercise?.type] || { label: entry.exercise?.type || 'Atividade', color: '#94a3b8' };
+                    const typeInfo = TYPE_META[entry.exercise?.type] || { label: entry.exercise?.type || 'Atividade', color: '#64748b' };
 
                     return (
                       <Card
@@ -1041,18 +1248,19 @@ export default function StudentPage() {
                           alignItems: { xs: 'flex-start', sm: 'center' },
                           justifyContent: 'space-between',
                           gap: 2,
-                          transition: 'border-color 0.2s, transform 0.15s',
+                          transition: 'border-color 0.2s, transform 0.15s, box-shadow 0.2s',
                           '&:hover': {
-                            borderColor: 'rgba(45, 212, 191, 0.4)',
+                            borderColor: `${currentModuleObj.accent}88`,
                             transform: 'translateY(-1px)',
+                            boxShadow: isDark ? 'none' : '0 8px 24px rgba(15, 23, 42, 0.08)',
                           },
                         }}
                       >
                         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.75 }}>
                           {isDone ? (
-                            <CheckCircleRoundedIcon sx={{ color: '#22c55e', mt: 0.25 }} />
+                            <CheckCircleRoundedIcon sx={{ color: '#10b981', mt: 0.25 }} />
                           ) : (
-                            <RadioButtonUncheckedRoundedIcon sx={{ color: '#475569', mt: 0.25 }} />
+                            <RadioButtonUncheckedRoundedIcon sx={{ color: isDark ? '#475569' : '#94a3b8', mt: 0.25 }} />
                           )}
                           <Box>
                             <Typography sx={{ fontWeight: 600, fontSize: '0.98rem', color: 'text.primary' }}>
@@ -1066,8 +1274,8 @@ export default function StudentPage() {
                                   height: 22,
                                   fontSize: '0.72rem',
                                   fontWeight: 600,
-                                  bgcolor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.06)',
-                                  color: isDark ? typeInfo.color : '#0f766e',
+                                  bgcolor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(79, 70, 229, 0.08)',
+                                  color: isDark ? typeInfo.color : '#4f46e5',
                                 }}
                               />
                               {entry.exercise?.level && (
@@ -1076,7 +1284,7 @@ export default function StudentPage() {
                                 </Typography>
                               )}
                               {isDone && entry.totalQuestions > 0 && (
-                                <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 600 }}>
+                                <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 700 }}>
                                   • Nota: {entry.score}/{entry.totalQuestions}
                                 </Typography>
                               )}
@@ -1093,10 +1301,17 @@ export default function StudentPage() {
                           }}
                           sx={{
                             flexShrink: 0,
-                            px: 2,
+                            px: 2.25,
                             ...(isDone
-                              ? { borderColor: 'rgba(255,255,255,0.14)', color: '#cbd5e1' }
-                              : { bgcolor: '#14b8a6', color: '#041214', '&:hover': { bgcolor: '#2dd4bf' } }),
+                              ? {
+                                  borderColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.18)',
+                                  color: 'text.primary',
+                                }
+                              : {
+                                  bgcolor: currentModuleObj.accent,
+                                  color: '#ffffff',
+                                  '&:hover': { bgcolor: currentModuleObj.accent, filter: 'brightness(0.92)' },
+                                }),
                           }}
                         >
                           {isDone ? 'Ver resultado' : 'Fazer'}
@@ -1110,93 +1325,183 @@ export default function StudentPage() {
           ) : (
             /* ==================== TELA INICIAL: TRILHA INTERNACIONAL CEFR (A1 → C2) ==================== */
             <>
-              <Box sx={{ mb: 3 }}>
-                <Typography variant="caption" sx={{ color: '#2dd4bf', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                  Padrão Internacional CEFR • Cambridge / IELTS / TOEFL
-                </Typography>
-                <Typography variant="h5" sx={{ fontWeight: 700, letterSpacing: '-0.02em', mt: 0.5 }}>
-                  Olá, {firstName} — sua trilha de A1 até C2
-                </Typography>
-                <Typography variant="body2" sx={{ color: '#94a3b8', mt: 0.5 }}>
-                  Evolua em Listening, Speaking, Reading e Writing seguindo a classificação internacional de proficiência.
-                </Typography>
+              {/* Hero Banner unificado + Card de Meta Diária */}
+              <Box
+                sx={{
+                  mb: 3,
+                  p: { xs: 2.5, sm: 3.5 },
+                  borderRadius: 4,
+                  background: isDark
+                    ? 'linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4c1d95 100%)'
+                    : 'linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #7c3aed 100%)',
+                  color: '#ffffff',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  boxShadow: isDark
+                    ? '0 16px 40px rgba(0, 0, 0, 0.35)'
+                    : '0 16px 36px rgba(79, 70, 229, 0.24)',
+                  display: 'flex',
+                  flexDirection: { xs: 'column', md: 'row' },
+                  alignItems: { xs: 'stretch', md: 'center' },
+                  justifyContent: 'space-between',
+                  gap: 2.5,
+                }}
+              >
+                {/* Brilho decorativo sutil */}
+                <Box
+                  aria-hidden="true"
+                  sx={{
+                    position: 'absolute',
+                    right: -60,
+                    top: -60,
+                    width: 220,
+                    height: 220,
+                    borderRadius: '50%',
+                    background: 'radial-gradient(circle, rgba(251, 191, 36, 0.22), transparent 70%)',
+                    pointerEvents: 'none',
+                  }}
+                />
+
+                <Box sx={{ position: 'relative', zIndex: 1, flex: 1 }}>
+                  <Chip
+                    size="small"
+                    label="Padrão Internacional CEFR • Cambridge / IELTS / TOEFL"
+                    sx={{
+                      height: 24,
+                      fontSize: '0.68rem',
+                      fontWeight: 700,
+                      letterSpacing: '0.03em',
+                      bgcolor: 'rgba(255, 255, 255, 0.16)',
+                      color: '#fef3c7',
+                      border: '1px solid rgba(255, 255, 255, 0.2)',
+                      mb: 1.25,
+                    }}
+                  />
+                  <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: '-0.025em', color: '#ffffff', lineHeight: 1.2 }}>
+                    Olá, {firstName} — sua trilha de A1 até C2
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: 'rgba(255, 255, 255, 0.85)', mt: 0.75, maxWidth: 520, lineHeight: 1.55 }}>
+                    Evolua em Listening, Speaking, Reading e Writing seguindo a classificação internacional de proficiência.
+                  </Typography>
+
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.25, mt: 2.25 }}>
+                    <Button
+                      variant="contained"
+                      startIcon={<FactCheckRoundedIcon />}
+                      onClick={() => setShowPlacementTest(true)}
+                      sx={{
+                        px: 2.5,
+                        py: 1,
+                        background: 'linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)',
+                        color: '#ffffff',
+                        fontWeight: 700,
+                        boxShadow: '0 8px 22px rgba(245, 158, 11, 0.38)',
+                        '&:hover': { filter: 'brightness(1.06)', transform: 'translateY(-1px)' },
+                      }}
+                    >
+                      {placementLevel ? 'Refazer Nivelamento (A1–C2)' : 'Fazer Teste de Nivelamento (A1–C2)'}
+                    </Button>
+                    {placementLevel && (
+                      <Chip
+                        size="small"
+                        label={`Seu nível: ${placementLevel.toUpperCase()}`}
+                        sx={{
+                          height: 30,
+                          fontWeight: 800,
+                          bgcolor: 'rgba(255, 255, 255, 0.18)',
+                          color: '#ffffff',
+                          border: '1px solid rgba(255, 255, 255, 0.28)',
+                        }}
+                      />
+                    )}
+                  </Box>
+                </Box>
+
+                {/* Card compacto de Meta Diária */}
+                <Box
+                  sx={{
+                    position: 'relative',
+                    zIndex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 2,
+                    p: 2,
+                    minWidth: { xs: 'auto', md: 220 },
+                    borderRadius: 3,
+                    bgcolor: 'rgba(255, 255, 255, 0.12)',
+                    backdropFilter: 'blur(10px)',
+                    WebkitBackdropFilter: 'blur(10px)',
+                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                  }}
+                >
+                  <ProgressRing
+                    value={Math.min(100, Math.round((dailyDoneCount / DAILY_GOAL) * 100))}
+                    size={56}
+                    stroke={5}
+                    color={dailyDoneCount >= DAILY_GOAL ? '#10b981' : '#fbbf24'}
+                    trackColor="rgba(255, 255, 255, 0.22)"
+                    textColor="#ffffff"
+                    label={`${Math.min(dailyDoneCount, DAILY_GOAL)}/${DAILY_GOAL}`}
+                  />
+                  <Box>
+                    <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.78)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      Meta Diária
+                    </Typography>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#ffffff', lineHeight: 1.25, mt: 0.25 }}>
+                      {dailyDoneCount >= DAILY_GOAL ? 'Meta batida!' : `${dailyDoneCount}/${DAILY_GOAL} hoje`}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.8)', display: 'block' }}>
+                      {dailyDoneCount >= DAILY_GOAL
+                        ? 'Excelente ritmo!'
+                        : `Faltam ${Math.max(0, DAILY_GOAL - dailyDoneCount)} atividade(s)`}
+                    </Typography>
+                  </Box>
+                </Box>
               </Box>
 
-              {/* Navegação de 3 abas limpas */}
+              {/* Navegação de 3 abas em estilo pill moderno */}
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}>
                 {[
                   { key: 'modules', label: 'Níveis CEFR (A1–C2)', icon: <MenuBookRoundedIcon /> },
                   { key: 'progress', label: 'Meu Progresso', icon: <InsightsRoundedIcon /> },
                   { key: 'vocab', label: 'Vocabulário em Geral', icon: <TranslateRoundedIcon /> },
-                ].map((t) => (
-                  <Button
-                    key={t.key}
-                    startIcon={t.icon}
-                    onClick={() => setActiveTab(t.key)}
-                    sx={{
-                      px: 2.25,
-                      py: 1,
-                      bgcolor: activeTab === t.key ? (isDark ? 'rgba(20, 184, 166, 0.16)' : 'rgba(15, 118, 110, 0.12)') : 'background.paper',
-                      color: activeTab === t.key ? (isDark ? '#5eead4' : '#0f766e') : 'text.secondary',
-                      border: `1px solid ${activeTab === t.key ? 'rgba(20, 184, 166, 0.45)' : isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.14)'}`,
-                    }}
-                  >
-                    {t.label}
-                  </Button>
-                ))}
+                ].map((t) => {
+                  const isActive = activeTab === t.key;
+                  return (
+                    <Button
+                      key={t.key}
+                      startIcon={t.icon}
+                      onClick={() => setActiveTab(t.key)}
+                      sx={{
+                        px: 2.25,
+                        py: 0.95,
+                        borderRadius: 99,
+                        fontWeight: 700,
+                        bgcolor: isActive ? (isDark ? '#6366f1' : '#4f46e5') : 'background.paper',
+                        color: isActive ? '#ffffff' : 'text.secondary',
+                        border: `1px solid ${isActive ? 'transparent' : isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.12)'}`,
+                        boxShadow: isActive ? '0 6px 18px rgba(79, 70, 229, 0.24)' : 'none',
+                        '&:hover': {
+                          bgcolor: isActive ? (isDark ? '#6366f1' : '#4338ca') : isDark ? 'rgba(255,255,255,0.06)' : 'rgba(79, 70, 229, 0.06)',
+                        },
+                      }}
+                    >
+                      {t.label}
+                    </Button>
+                  );
+                })}
               </Box>
 
               {activeTab === 'vocab' ? (
                 <VocabularyReadingHub />
               ) : activeTab === 'modules' ? (
                 <>
-                  {/* Banner limpo: Teste de Nivelamento Adaptativo (Modelo Cambridge) */}
-                  <Card
-                    sx={{
-                      p: { xs: 2, sm: 2.25 },
-                      mb: 3,
-                      display: 'flex',
-                      flexDirection: { xs: 'column', sm: 'row' },
-                      alignItems: { xs: 'flex-start', sm: 'center' },
-                      justifyContent: 'space-between',
-                      gap: 2,
-                      borderColor: 'rgba(20, 184, 166, 0.3)',
-                    }}
-                  >
-                    <Box>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                          Teste de Nivelamento Internacional (A1 → C2)
-                        </Typography>
-                        {placementLevel && (
-                          <Chip
-                            size="small"
-                            label={`Seu nível: ${placementLevel.toUpperCase()}`}
-                            color="primary"
-                            sx={{ height: 22, fontWeight: 700 }}
-                          />
-                        )}
-                      </Box>
-                      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-                        Avaliação adaptativa estilo Cambridge (Grammar, Vocabulary, Reading e Listening) para descobrir seu nível real.
-                      </Typography>
-                    </Box>
-                    <Button
-                      variant="contained"
-                      startIcon={<FactCheckRoundedIcon />}
-                      onClick={() => setShowPlacementTest(true)}
-                      sx={{ px: 2.5, flexShrink: 0 }}
-                    >
-                      {placementLevel ? 'Refazer Nivelamento' : 'Fazer Teste de Nivelamento'}
-                    </Button>
-                  </Card>
-
-                  {/* Grade enxuta dos 6 níveis CEFR */}
+                  {/* Grade dos 6 níveis CEFR com faixa colorida e anel circular */}
                   <Box
                     sx={{
                       display: 'grid',
                       gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
-                      gap: 2,
+                      gap: 2.25,
                     }}
                   >
                     {CEFR_MODULES.map((mod) => {
@@ -1217,40 +1522,54 @@ export default function StudentPage() {
                             display: 'flex',
                             flexDirection: 'column',
                             justifyContent: 'space-between',
-                            minHeight: 210,
+                            minHeight: 224,
                             cursor: isUnlocked ? 'pointer' : 'default',
-                            border: isUnlocked ? `1px solid ${mod.accent}44` : undefined,
-                            transition: 'transform 0.16s, border-color 0.2s',
+                            borderTop: `4px solid ${mod.accent}`,
+                            transition: 'transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease',
                             ...(isUnlocked && {
                               '&:hover': {
-                                transform: 'translateY(-2px)',
-                                borderColor: `${mod.accent}99`,
+                                transform: 'translateY(-4px)',
+                                boxShadow: isDark
+                                  ? `0 14px 32px rgba(0, 0, 0, 0.4)`
+                                  : `0 14px 30px rgba(15, 23, 42, 0.1)`,
+                                borderColor: `${mod.accent}88`,
+                                borderTopColor: mod.accent,
                               },
                             }),
                           }}
                         >
                           <Box>
-                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.25 }}>
-                              <Chip
-                                size="small"
-                                label={mod.badge}
-                                sx={{
-                                  fontWeight: 700,
-                                  bgcolor: `${mod.accent}20`,
-                                  color: mod.accent,
-                                }}
-                              />
-                              {certifications[mod.id] && (
+                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
                                 <Chip
                                   size="small"
-                                  icon={<WorkspacePremiumRoundedIcon sx={{ fontSize: 14, color: '#fbbf24 !important' }} />}
-                                  label={`${certifications[mod.id].score.toFixed(1)}`}
-                                  sx={{ height: 22, fontSize: '0.7rem', fontWeight: 700, bgcolor: 'rgba(251, 191, 36, 0.16)', color: '#d97706' }}
+                                  label={mod.badge}
+                                  sx={{
+                                    fontWeight: 800,
+                                    bgcolor: `${mod.accent}1a`,
+                                    color: mod.accent,
+                                  }}
                                 />
-                              )}
+                                {certifications[mod.id] && (
+                                  <Chip
+                                    size="small"
+                                    icon={<WorkspacePremiumRoundedIcon sx={{ fontSize: 14, color: '#d97706 !important' }} />}
+                                    label={`${certifications[mod.id].score.toFixed(1)}`}
+                                    sx={{ height: 22, fontSize: '0.7rem', fontWeight: 700, bgcolor: 'rgba(245, 158, 11, 0.16)', color: isDark ? '#fcd34d' : '#b45309' }}
+                                  />
+                                )}
+                              </Box>
+                              <ProgressRing
+                                value={modPercent}
+                                size={44}
+                                stroke={4}
+                                color={mod.accent}
+                                trackColor={isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)'}
+                                textColor={isDark ? '#f8fafc' : '#0f172a'}
+                              />
                             </Box>
 
-                            <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.02em', mb: 0.5 }}>
+                            <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: '-0.02em', mb: 0.5, fontSize: '1.08rem' }}>
                               Nível {mod.code} — {mod.title}
                             </Typography>
                             <Typography
@@ -1269,37 +1588,25 @@ export default function StudentPage() {
                           </Box>
 
                           <Box sx={{ mt: 2.25 }}>
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.75 }}>
-                              <Typography variant="caption" color="text.secondary">
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                              <Typography variant="caption" color="text.secondary" fontWeight={600}>
                                 {modLessons.length} lições • {modExercises.length} atividades
                               </Typography>
-                              <Typography variant="caption" sx={{ color: mod.accent, fontWeight: 700 }}>
-                                {modPercent}%
+                              <Typography variant="caption" sx={{ color: mod.accent, fontWeight: 800 }}>
+                                {modDone}/{modExercises.length}
                               </Typography>
                             </Box>
-                            <LinearProgress
-                              variant="determinate"
-                              value={modPercent}
-                              sx={{
-                                height: 6,
-                                borderRadius: 99,
-                                mb: 1.75,
-                                bgcolor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.08)',
-                                '& .MuiLinearProgress-bar': {
-                                  borderRadius: 99,
-                                  background: `linear-gradient(90deg, ${mod.accent}, #14b8a6)`,
-                                },
-                              }}
-                            />
                             <Button
                               fullWidth
                               size="small"
                               variant="contained"
                               endIcon={<ArrowForwardRoundedIcon />}
                               sx={{
-                                background: `linear-gradient(135deg, ${mod.accent}, #14b8a6)`,
+                                py: 0.85,
+                                bgcolor: mod.accent,
                                 color: '#ffffff',
-                                '&:hover': { filter: 'brightness(1.06)' },
+                                fontWeight: 700,
+                                '&:hover': { bgcolor: mod.accent, filter: 'brightness(0.92)' },
                               }}
                             >
                               Acessar Nível {mod.code}
@@ -1321,45 +1628,214 @@ export default function StudentPage() {
                       gap: 2,
                     }}
                   >
-                    <Card sx={{ p: 2.5 }}>
-                      <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                    <Card sx={{ p: 2.5, borderTop: '3px solid #4f46e5' }}>
+                      <Typography variant="caption" color="text.secondary" fontWeight={600}>
                         Atividades concluídas
                       </Typography>
-                      <Typography variant="h4" sx={{ fontWeight: 700, mt: 0.5 }}>
+                      <Typography variant="h4" sx={{ fontWeight: 800, mt: 0.5 }}>
                         {completedCount}
-                        <Typography component="span" variant="body2" sx={{ color: '#64748b', ml: 0.75 }}>
+                        <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 0.75 }}>
                           / {totalCount}
                         </Typography>
                       </Typography>
                     </Card>
-                    <Card sx={{ p: 2.5 }}>
-                      <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                    <Card sx={{ p: 2.5, borderTop: '3px solid #10b981' }}>
+                      <Typography variant="caption" color="text.secondary" fontWeight={600}>
                         Aproveitamento médio
                       </Typography>
-                      <Typography variant="h4" sx={{ fontWeight: 700, mt: 0.5, color: '#2dd4bf' }}>
+                      <Typography variant="h4" sx={{ fontWeight: 800, mt: 0.5, color: '#10b981' }}>
                         {averageAccuracy !== null ? `${averageAccuracy}%` : '—'}
                       </Typography>
                     </Card>
-                    <Card sx={{ p: 2.5 }}>
-                      <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                    <Card sx={{ p: 2.5, borderTop: '3px solid #f59e0b' }}>
+                      <Typography variant="caption" color="text.secondary" fontWeight={600}>
                         Presenças registradas
                       </Typography>
-                      <Typography variant="h4" sx={{ fontWeight: 700, mt: 0.5 }}>
+                      <Typography variant="h4" sx={{ fontWeight: 800, mt: 0.5 }}>
                         {attendanceRecords.length}
                       </Typography>
                     </Card>
                   </Box>
 
+                  {/* Competências por Habilidade (do Teste de Nivelamento ou Certificado) */}
+                  {(() => {
+                    const certList = Object.values(certifications || {});
+                    const latestCertSkills = certList.length > 0 && certList[certList.length - 1]?.skills
+                      ? Object.entries(certList[certList.length - 1].skills).map(([k, v]) => ({
+                          skill: k.charAt(0).toUpperCase() + k.slice(1),
+                          pct: v,
+                        }))
+                      : null;
+                    const displaySkills = Array.isArray(placementSkills) && placementSkills.length > 0
+                      ? placementSkills
+                      : latestCertSkills;
+                    if (!displaySkills) return null;
+                    return (
+                      <Card sx={{ p: 3 }}>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>
+                          Competências por Habilidade
+                        </Typography>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+                          {displaySkills.map((s) => (
+                            <Box key={s.skill}>
+                              <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+                                <Typography variant="body2" fontWeight={600}>{s.skill}</Typography>
+                                <Typography variant="body2" fontWeight={700} color={s.pct !== null && s.pct < 60 ? 'error.main' : 'success.main'}>
+                                  {s.pct !== null ? `${s.pct}%` : '—'}
+                                </Typography>
+                              </Box>
+                              <LinearProgress
+                                variant="determinate"
+                                value={s.pct ?? 0}
+                                sx={{
+                                  height: 7,
+                                  borderRadius: 99,
+                                  bgcolor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)',
+                                  '& .MuiLinearProgress-bar': {
+                                    borderRadius: 99,
+                                    bgcolor: s.pct !== null && s.pct < 60 ? '#ef4444' : '#4f46e5',
+                                  },
+                                }}
+                              />
+                            </Box>
+                          ))}
+                        </Box>
+                      </Card>
+                    );
+                  })()}
+
+                  {/* Caderno de Erros (Revisão Inteligente sincronizada no Oracle ATP) */}
+                  <Card sx={{ p: 3 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                        Caderno de Erros (Revisão Inteligente)
+                      </Typography>
+                      <Chip
+                        size="small"
+                        label={mistakeBook.length === 0 ? 'Em dia' : `${mistakeBook.length} para revisar`}
+                        color={mistakeBook.length === 0 ? 'success' : 'warning'}
+                        sx={{ fontWeight: 700 }}
+                      />
+                    </Box>
+
+                    {activeReviewMistake ? (
+                      <Box sx={{ p: 2, borderRadius: 2.5, bgcolor: isDark ? 'rgba(8,12,18,0.65)' : '#f8fafc', border: '1px solid', borderColor: 'divider' }}>
+                        <Typography variant="caption" color="text.secondary" display="block" mb={0.5}>
+                          {activeReviewMistake.exerciseTitle}
+                        </Typography>
+                        <Typography variant="body1" fontWeight={700} mb={1.5}>
+                          {activeReviewMistake.question}
+                        </Typography>
+                        {Array.isArray(activeReviewMistake.options) && activeReviewMistake.options.length > 0 ? (
+                          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, mb: 1.5 }}>
+                            {activeReviewMistake.options.map((opt) => (
+                              <Button
+                                key={opt}
+                                variant="outlined"
+                                size="small"
+                                onClick={() => {
+                                  const ok = String(opt).trim().toLowerCase() === String(activeReviewMistake.correctAnswer).trim().toLowerCase();
+                                  if (ok) {
+                                    setReviewFeedback({ isCorrect: true, message: 'Acertou! Esta questão foi removida do seu Caderno de Erros.' });
+                                    handleResolveMistake(activeReviewMistake.id);
+                                    setTimeout(() => {
+                                      setActiveReviewMistake(null);
+                                      setReviewFeedback(null);
+                                    }, 1200);
+                                  } else {
+                                    setReviewFeedback({
+                                      isCorrect: false,
+                                      message: `Ainda não. Resposta correta: "${activeReviewMistake.correctAnswer}". ${activeReviewMistake.explanation || ''}`,
+                                    });
+                                  }
+                                }}
+                                sx={{ justifyContent: 'flex-start', textAlign: 'left', whiteSpace: 'normal', py: 1 }}
+                              >
+                                {opt}
+                              </Button>
+                            ))}
+                          </Box>
+                        ) : (
+                          <Alert severity="info" sx={{ mb: 1.5 }}>
+                            Resposta correta: <strong>{activeReviewMistake.correctAnswer}</strong>
+                            <Button
+                              size="small"
+                              sx={{ ml: 2 }}
+                              onClick={() => {
+                                handleResolveMistake(activeReviewMistake.id);
+                                setActiveReviewMistake(null);
+                              }}
+                            >
+                              Marcar como revisado
+                            </Button>
+                          </Alert>
+                        )}
+                        {reviewFeedback && (
+                          <Alert severity={reviewFeedback.isCorrect ? 'success' : 'warning'} sx={{ mb: 1 }}>
+                            {reviewFeedback.message}
+                          </Alert>
+                        )}
+                        <Button size="small" onClick={() => { setActiveReviewMistake(null); setReviewFeedback(null); }}>
+                          Fechar revisão
+                        </Button>
+                      </Box>
+                    ) : mistakeBook.length === 0 ? (
+                      <Typography variant="body2" color="text.secondary">
+                        Nenhum erro pendente para revisar! Sempre que errar uma questão nos exercícios, ela aparece aqui automaticamente até você acertar.
+                      </Typography>
+                    ) : (
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+                        {mistakeBook.slice(0, 12).map((m) => (
+                          <Box
+                            key={m.id}
+                            sx={{
+                              p: 1.75,
+                              borderRadius: 2,
+                              bgcolor: isDark ? 'rgba(8,12,18,0.5)' : '#f8fafc',
+                              border: '1px solid',
+                              borderColor: 'divider',
+                              display: 'flex',
+                              flexDirection: { xs: 'column', sm: 'row' },
+                              alignItems: { xs: 'flex-start', sm: 'center' },
+                              justifyContent: 'space-between',
+                              gap: 1.5,
+                            }}
+                          >
+                            <Box sx={{ minWidth: 0 }}>
+                              <Typography variant="caption" color="text.secondary" display="block">
+                                {m.exerciseTitle}
+                              </Typography>
+                              <Typography variant="body2" fontWeight={600}>
+                                {m.question}
+                              </Typography>
+                              <Typography variant="caption" color="error.main">
+                                Sua resposta: {m.userAnswer || '—'}
+                              </Typography>
+                            </Box>
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              onClick={() => { setActiveReviewMistake(m); setReviewFeedback(null); }}
+                              sx={{ flexShrink: 0 }}
+                            >
+                              Revisar
+                            </Button>
+                          </Box>
+                        ))}
+                      </Box>
+                    )}
+                  </Card>
+
                   {/* Presenças */}
                   <Card sx={{ p: 3 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                      <EventAvailableRoundedIcon sx={{ color: '#2dd4bf', fontSize: 20 }} />
+                      <EventAvailableRoundedIcon sx={{ color: '#4f46e5', fontSize: 20 }} />
                       <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                         Frequência de aulas
                       </Typography>
                     </Box>
                     {attendanceRecords.length === 0 ? (
-                      <Typography variant="body2" sx={{ color: '#64748b' }}>
+                      <Typography variant="body2" color="text.secondary">
                         Nenhuma presença registrada até o momento.
                       </Typography>
                     ) : (
@@ -1370,9 +1846,9 @@ export default function StudentPage() {
                             size="small"
                             label={`${new Date(att.date).toLocaleDateString('pt-BR')} • ${att.time || ''}`}
                             sx={{
-                              bgcolor: 'rgba(20, 184, 166, 0.1)',
-                              color: '#cbd5e1',
-                              border: '1px solid rgba(20, 184, 166, 0.2)',
+                              bgcolor: isDark ? 'rgba(99, 102, 241, 0.14)' : 'rgba(79, 70, 229, 0.08)',
+                              color: 'text.primary',
+                              border: isDark ? '1px solid rgba(129, 140, 248, 0.28)' : '1px solid rgba(79, 70, 229, 0.2)',
                             }}
                           />
                         ))}

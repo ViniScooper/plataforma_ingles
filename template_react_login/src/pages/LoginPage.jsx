@@ -103,23 +103,21 @@ export default function LoginPage() {
           padding: 24px 16px;
           font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
           background:
-            radial-gradient(600px circle at 15% 15%, rgba(20, 184, 166, 0.12), transparent 60%),
-            radial-gradient(500px circle at 85% 85%, rgba(14, 165, 233, 0.12), transparent 60%),
-            #080c12;
-          color: #f8fafc;
+            radial-gradient(640px circle at 12% 14%, rgba(79, 70, 229, 0.10), transparent 60%),
+            radial-gradient(540px circle at 88% 86%, rgba(245, 158, 11, 0.10), transparent 60%),
+            #F8FAFC;
+          color: #0F172A;
           box-sizing: border-box;
         }
 
         .we-card {
           width: 100%;
-          max-width: 400px;
-          background: rgba(15, 23, 34, 0.88);
-          backdrop-filter: blur(14px);
-          -webkit-backdrop-filter: blur(14px);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 20px;
-          padding: 36px 32px 30px;
-          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+          max-width: 410px;
+          background: #ffffff;
+          border: 1px solid rgba(15, 23, 42, 0.08);
+          border-radius: 22px;
+          padding: 36px 32px 28px;
+          box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
           box-sizing: border-box;
         }
 
@@ -128,39 +126,54 @@ export default function LoginPage() {
           flex-direction: column;
           align-items: center;
           text-align: center;
-          margin-bottom: 28px;
+          margin-bottom: 26px;
         }
 
         .we-logo-mark {
-          width: 52px;
-          height: 52px;
+          width: 54px;
+          height: 54px;
           margin-bottom: 14px;
-          filter: drop-shadow(0 8px 20px rgba(20, 184, 166, 0.25));
+          filter: drop-shadow(0 10px 22px rgba(79, 70, 229, 0.28));
         }
 
         .we-brand-name {
-          font-size: 1.65rem;
+          font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+          font-size: 1.7rem;
           font-weight: 800;
           letter-spacing: -0.03em;
-          color: #f8fafc;
+          color: #0F172A;
           margin: 0;
           line-height: 1.1;
         }
 
         .we-brand-name span {
-          color: #2dd4bf;
+          color: #4F46E5;
+        }
+
+        .we-badge {
+          display: inline-flex;
+          align-items: center;
+          margin-top: 10px;
+          padding: 4px 10px;
+          border-radius: 999px;
+          background: rgba(79, 70, 229, 0.08);
+          border: 1px solid rgba(79, 70, 229, 0.16);
+          color: #4F46E5;
+          font-size: 0.72rem;
+          font-weight: 700;
+          letter-spacing: 0.02em;
         }
 
         .we-brand-sub {
           margin: 8px 0 0;
           font-size: 0.875rem;
-          color: #94a3b8;
+          color: #475569;
         }
 
         .we-error {
-          background: rgba(239, 68, 68, 0.1);
-          border: 1px solid rgba(239, 68, 68, 0.35);
-          color: #fca5a5;
+          background: rgba(239, 68, 68, 0.08);
+          border: 1px solid rgba(239, 68, 68, 0.28);
+          color: #b91c1c;
           font-size: 0.82rem;
           padding: 10px 12px;
           border-radius: 10px;
@@ -183,7 +196,7 @@ export default function LoginPage() {
         .we-label {
           font-size: 0.8rem;
           font-weight: 600;
-          color: #cbd5e1;
+          color: #334155;
         }
 
         .we-input-wrap {
@@ -196,14 +209,14 @@ export default function LoginPage() {
           width: 100%;
           height: 44px;
           padding: 0 14px;
-          border-radius: 10px;
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          background: #0a0f18;
-          color: #f8fafc;
+          border-radius: 11px;
+          border: 1px solid rgba(15, 23, 42, 0.14);
+          background: #F8FAFC;
+          color: #0F172A;
           font-size: 0.92rem;
           font-family: inherit;
           outline: none;
-          transition: border-color 0.15s ease, box-shadow 0.15s ease;
+          transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
           box-sizing: border-box;
         }
 
@@ -212,12 +225,13 @@ export default function LoginPage() {
         }
 
         .we-input::placeholder {
-          color: #475569;
+          color: #94a3b8;
         }
 
         .we-input:focus {
-          border-color: #2dd4bf;
-          box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.15);
+          background: #ffffff;
+          border-color: #4F46E5;
+          box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
         }
 
         .we-eye-btn {
@@ -233,7 +247,7 @@ export default function LoginPage() {
         }
 
         .we-eye-btn:hover {
-          color: #cbd5e1;
+          color: #334155;
         }
 
         .we-row {
@@ -248,13 +262,13 @@ export default function LoginPage() {
           align-items: center;
           gap: 8px;
           font-size: 0.82rem;
-          color: #94a3b8;
+          color: #475569;
           cursor: pointer;
           user-select: none;
         }
 
         .we-remember input {
-          accent-color: #14b8a6;
+          accent-color: #4F46E5;
           width: 15px;
           height: 15px;
           cursor: pointer;
@@ -263,9 +277,9 @@ export default function LoginPage() {
         .we-submit {
           height: 46px;
           border: none;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #14b8a6 0%, #0ea5e9 100%);
-          color: #041315;
+          border-radius: 11px;
+          background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+          color: #ffffff;
           font-size: 0.94rem;
           font-weight: 700;
           font-family: inherit;
@@ -275,24 +289,26 @@ export default function LoginPage() {
           align-items: center;
           justify-content: center;
           gap: 8px;
-          transition: opacity 0.15s ease, transform 0.12s ease;
+          box-shadow: 0 10px 24px rgba(79, 70, 229, 0.28);
+          transition: opacity 0.15s ease, transform 0.14s ease, box-shadow 0.14s ease;
         }
 
         .we-submit:hover:not(:disabled) {
-          opacity: 0.94;
+          opacity: 0.96;
           transform: translateY(-1px);
+          box-shadow: 0 14px 28px rgba(79, 70, 229, 0.34);
         }
 
         .we-submit:disabled {
-          opacity: 0.6;
+          opacity: 0.65;
           cursor: not-allowed;
         }
 
         .we-spinner {
           width: 16px;
           height: 16px;
-          border: 2px solid rgba(4, 19, 21, 0.25);
-          border-top-color: #041315;
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          border-top-color: #ffffff;
           border-radius: 50%;
           animation: weSpin 0.7s linear infinite;
         }
@@ -304,7 +320,7 @@ export default function LoginPage() {
         .we-footer {
           margin-top: 22px;
           padding-top: 16px;
-          border-top: 1px solid rgba(255, 255, 255, 0.06);
+          border-top: 1px solid rgba(15, 23, 42, 0.08);
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -315,9 +331,9 @@ export default function LoginPage() {
         .we-install-btn {
           background: none;
           border: none;
-          color: #2dd4bf;
+          color: #4F46E5;
           font-size: 0.76rem;
-          font-weight: 600;
+          font-weight: 700;
           cursor: pointer;
           padding: 0;
           font-family: inherit;
@@ -346,8 +362,8 @@ export default function LoginPage() {
             >
               <defs>
                 <linearGradient id="we-mark-grad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#0f766e" />
-                  <stop offset="100%" stopColor="#0ea5e9" />
+                  <stop offset="0%" stopColor="#4F46E5" />
+                  <stop offset="100%" stopColor="#7C3AED" />
                 </linearGradient>
               </defs>
               <rect width="48" height="48" rx="13" fill="url(#we-mark-grad)" />
@@ -358,11 +374,13 @@ export default function LoginPage() {
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
+              <circle cx="37.5" cy="11.5" r="3" fill="#FBBF24" />
             </svg>
 
             <h1 className="we-brand-name">
               Wise<span>English</span>
             </h1>
+            <span className="we-badge">CEFR A1 → C2 • Plataforma de Inglês</span>
             <p className="we-brand-sub">Acesse sua conta para continuar seus estudos</p>
           </div>
 
