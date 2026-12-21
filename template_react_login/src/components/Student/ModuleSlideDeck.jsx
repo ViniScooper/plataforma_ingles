@@ -361,7 +361,7 @@ export default function ModuleSlideDeck({
         }}
       />
 
-      {/* Card do Slide */}
+      {/* Card do Slide (sempre alto contraste para preservar ilustrações SVG) */}
       <Card
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -371,8 +371,9 @@ export default function ModuleSlideDeck({
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          background: 'linear-gradient(160deg, rgba(15, 23, 34, 0.96) 0%, rgba(11, 20, 30, 0.96) 100%)',
-          border: '1px solid rgba(45, 212, 191, 0.2)',
+          background: 'linear-gradient(160deg, rgba(15, 23, 34, 0.98) 0%, rgba(11, 20, 30, 0.98) 100%)',
+          color: '#f8fafc',
+          border: '1px solid rgba(45, 212, 191, 0.25)',
         }}
       >
         <Box>

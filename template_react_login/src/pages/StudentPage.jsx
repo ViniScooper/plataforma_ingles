@@ -33,12 +33,16 @@ import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import WorkspacePremiumRoundedIcon from '@mui/icons-material/WorkspacePremiumRounded';
 import TranslateRoundedIcon from '@mui/icons-material/TranslateRounded';
+import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
+import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
+import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
 import { AuthContext } from '../context/AuthContext';
 import apiClient from '../utils/apiClient';
 import ExerciseCard from '../components/Student/ExerciseCard';
 import ModuleSlideDeck from '../components/Student/ModuleSlideDeck';
 import CefrExamModal from '../components/Student/CefrExamModal';
 import VocabularyReadingHub from '../components/Student/VocabularyReadingHub';
+import PlacementTestModal from '../components/Student/PlacementTestModal';
 import {
   CEFR_MODULES,
   CEFR_LESSONS_MAP,
@@ -47,74 +51,66 @@ import {
   getCefrLessonForExercise,
 } from '../data/cefrCatalog';
 
-const wiseTheme = createTheme({
-  palette: {
-    mode: 'dark',
-    primary: {
-      main: '#14b8a6',
-      light: '#2dd4bf',
-      dark: '#0f766e',
-      contrastText: '#041214',
-    },
-    secondary: {
-      main: '#0ea5e9',
-    },
-    success: {
-      main: '#22c55e',
-    },
-    warning: {
-      main: '#f59e0b',
-    },
-    error: {
-      main: '#f87171',
-    },
-    background: {
-      default: '#080c12',
-      paper: '#0f1722',
-    },
-    text: {
-      primary: '#f8fafc',
-      secondary: '#94a3b8',
-    },
-  },
-  typography: {
-    fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    button: { fontWeight: 600, textTransform: 'none' },
-  },
-  components: {
-    MuiCard: {
-      styleOverrides: {
-        root: {
-          background: 'rgba(15, 23, 34, 0.85)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          borderRadius: 16,
-          boxShadow: 'none',
-        },
+const createWiseTheme = (mode) =>
+  createTheme({
+    palette: {
+      mode,
+      primary: {
+        main: mode === 'dark' ? '#14b8a6' : '#0f766e',
+        light: '#2dd4bf',
+        dark: '#0f766e',
+        contrastText: mode === 'dark' ? '#041214' : '#ffffff',
+      },
+      secondary: {
+        main: '#0ea5e9',
+      },
+      success: { main: '#22c55e' },
+      warning: { main: '#f59e0b' },
+      error: { main: '#f87171' },
+      background: {
+        default: mode === 'dark' ? '#080c12' : '#f4f7fa',
+        paper: mode === 'dark' ? '#0f1722' : '#ffffff',
+      },
+      text: {
+        primary: mode === 'dark' ? '#f8fafc' : '#0f172a',
+        secondary: mode === 'dark' ? '#94a3b8' : '#475569',
       },
     },
-    MuiButton: {
-      styleOverrides: {
-        root: {
-          borderRadius: 10,
-          fontWeight: 600,
+    typography: {
+      fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      button: { fontWeight: 600, textTransform: 'none' },
+    },
+    components: {
+      MuiCard: {
+        styleOverrides: {
+          root: {
+            background: mode === 'dark' ? 'rgba(15, 23, 34, 0.85)' : '#ffffff',
+            border: mode === 'dark' ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.09)',
+            borderRadius: 16,
+            boxShadow: mode === 'dark' ? 'none' : '0 2px 10px rgba(15, 23, 42, 0.04)',
+          },
         },
       },
-    },
-    MuiTextField: {
-      styleOverrides: {
-        root: {
-          '& .MuiOutlinedInput-root': {
-            borderRadius: 10,
-            backgroundColor: 'rgba(8, 12, 18, 0.7)',
-            '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.1)' },
-            '&:hover fieldset': { borderColor: 'rgba(20, 184, 166, 0.45)' },
-            '&.Mui-focused fieldset': { borderColor: '#14b8a6' },
+      MuiButton: {
+        styleOverrides: {
+          root: { borderRadius: 10, fontWeight: 600 },
+        },
+      },
+      MuiTextField: {
+        styleOverrides: {
+          root: {
+            '& .MuiOutlinedInput-root': {
+              borderRadius: 10,
+              backgroundColor: mode === 'dark' ? 'rgba(8, 12, 18, 0.7)' : '#f8fafc',
+              '& fieldset': { borderColor: mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.16)' },
+              '&:hover fieldset': { borderColor: 'rgba(20, 184, 166, 0.45)' },
+              '&.Mui-focused fieldset': { borderColor: '#14b8a6' },
+            },
           },
         },
       },
     },
-  },
-});
+  });
 
 const TYPE_META = {
   quiz: { label: 'Quiz', color: '#2dd4bf' },
@@ -157,6 +153,30 @@ export default function StudentPage() {
 
   // Focused study mode
   const [activeExerciseEntry, setActiveExerciseEntry] = useState(null);
+  // Theme mode: 'dark' | 'light'
+  const [themeMode, setThemeMode] = useState(() => localStorage.getItem('wise_theme_mode') || 'dark');
+  const wiseTheme = useMemo(() => createWiseTheme(themeMode), [themeMode]);
+  const isDark = themeMode === 'dark';
+
+  const toggleThemeMode = () => {
+    setThemeMode((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('wise_theme_mode', next);
+      return next;
+    });
+  };
+
+  // Placement test modal & saved level
+  const [showPlacementTest, setShowPlacementTest] = useState(false);
+  const [placementLevel, setPlacementLevel] = useState(() => localStorage.getItem(`wise_placement_${user?.id || 'guest'}`) || '');
+
+  const handleSavePlacementResult = (lvlId) => {
+    setPlacementLevel(lvlId);
+    try {
+      localStorage.setItem(`wise_placement_${user?.id || 'guest'}`, lvlId);
+    } catch {}
+  };
+
   // Active slide deck lesson (null | lesson object)
   const [activeSlideLesson, setActiveSlideLesson] = useState(null);
   // Active CEFR certification exam level (null | 'a1'..'c2')
@@ -445,10 +465,12 @@ export default function StudentPage() {
       <Box
         sx={{
           minHeight: '100dvh',
-          background:
-            'radial-gradient(600px circle at 10% 0%, rgba(20, 184, 166, 0.08), transparent 55%), radial-gradient(500px circle at 90% 100%, rgba(14, 165, 233, 0.07), transparent 55%), #080c12',
-          color: '#f8fafc',
+          background: isDark
+            ? 'radial-gradient(600px circle at 10% 0%, rgba(20, 184, 166, 0.08), transparent 55%), radial-gradient(500px circle at 90% 100%, rgba(14, 165, 233, 0.07), transparent 55%), #080c12'
+            : '#f4f7fa',
+          color: 'text.primary',
           pb: 8,
+          transition: 'background 0.25s ease',
         }}
       >
         {/* Topbar limpa */}
@@ -460,8 +482,8 @@ export default function StudentPage() {
             zIndex: 20,
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
-            bgcolor: 'rgba(8, 12, 18, 0.82)',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
+            bgcolor: isDark ? 'rgba(8, 12, 18, 0.84)' : 'rgba(255, 255, 255, 0.88)',
+            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.07)' : '1px solid rgba(15, 23, 42, 0.08)',
           }}
         >
           <Box
@@ -493,8 +515,8 @@ export default function StudentPage() {
                 alt="WiseEnglish"
                 sx={{ width: 32, height: 32, borderRadius: '8px' }}
               />
-              <Typography sx={{ fontWeight: 700, fontSize: '1.05rem', letterSpacing: '-0.02em', color: '#f8fafc' }}>
-                Wise<span style={{ color: '#2dd4bf' }}>English</span>
+              <Typography sx={{ fontWeight: 700, fontSize: '1.05rem', letterSpacing: '-0.02em', color: 'text.primary' }}>
+                Wise<span style={{ color: '#14b8a6' }}>English</span>
               </Typography>
             </Box>
 
@@ -528,9 +550,9 @@ export default function StudentPage() {
                     width: 30,
                     height: 30,
                     borderRadius: '50%',
-                    bgcolor: 'rgba(20, 184, 166, 0.16)',
-                    border: '1px solid rgba(45, 212, 191, 0.3)',
-                    color: '#5eead4',
+                    bgcolor: isDark ? 'rgba(20, 184, 166, 0.16)' : 'rgba(15, 118, 110, 0.12)',
+                    border: '1px solid rgba(20, 184, 166, 0.35)',
+                    color: isDark ? '#5eead4' : '#0f766e',
                     fontSize: '0.75rem',
                     fontWeight: 700,
                     display: 'flex',
@@ -542,20 +564,32 @@ export default function StudentPage() {
                 </Box>
                 <Typography
                   variant="body2"
-                  sx={{ fontWeight: 600, color: '#e2e8f0', display: { xs: 'none', sm: 'block' } }}
+                  sx={{ fontWeight: 600, color: 'text.primary', display: { xs: 'none', sm: 'block' } }}
                 >
                   {firstName}
                 </Typography>
               </Box>
               <IconButton
                 size="small"
+                onClick={toggleThemeMode}
+                title={isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
+                sx={{
+                  color: 'text.secondary',
+                  border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.12)',
+                  borderRadius: 2,
+                }}
+              >
+                {isDark ? <LightModeRoundedIcon fontSize="small" /> : <DarkModeRoundedIcon fontSize="small" />}
+              </IconButton>
+              <IconButton
+                size="small"
                 onClick={logout}
                 title="Sair"
                 sx={{
-                  color: '#94a3b8',
-                  border: '1px solid rgba(255,255,255,0.08)',
+                  color: 'text.secondary',
+                  border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.12)',
                   borderRadius: 2,
-                  '&:hover': { color: '#fca5a5', borderColor: 'rgba(248,113,113,0.35)' },
+                  '&:hover': { color: '#f87171', borderColor: 'rgba(248,113,113,0.35)' },
                 }}
               >
                 <LogoutRoundedIcon fontSize="small" />
@@ -576,6 +610,16 @@ export default function StudentPage() {
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 12 }}>
               <CircularProgress size={34} />
             </Box>
+          ) : showPlacementTest ? (
+            /* ==================== TESTE DE NIVELAMENTO ADAPTATIVO (CAMBRIDGE) ==================== */
+            <PlacementTestModal
+              onClose={() => setShowPlacementTest(false)}
+              onSaveResult={handleSavePlacementResult}
+              onSelectRecommendedLevel={(lvlId) => {
+                setShowPlacementTest(false);
+                handleOpenModule(lvlId);
+              }}
+            />
           ) : activeExamLevel ? (
             /* ==================== SIMULADO & CERTIFICADO CEFR ==================== */
             <CefrExamModal
@@ -594,21 +638,22 @@ export default function StudentPage() {
               onFinishSlides={() => handleFinishLessonSlides(activeSlideLesson.id)}
             />
           ) : activeExerciseEntry ? (
-            /* ==================== MODO ESTUDO FOCADO ==================== */
+            /* ==================== MODO ESTUDO FOCADO (COMPACTO SEM SCROLL) ==================== */
             <Box sx={{ maxWidth: 780, mx: 'auto' }}>
               <Box
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 2,
-                  mb: 2.5,
+                  gap: 1.5,
+                  mb: 1.25,
                 }}
               >
                 <Button
+                  size="small"
                   startIcon={<ArrowBackIcon />}
                   onClick={() => setActiveExerciseEntry(null)}
-                  sx={{ color: '#94a3b8', px: 1, '&:hover': { color: '#f8fafc', bgcolor: 'rgba(255,255,255,0.04)' } }}
+                  sx={{ color: 'text.secondary', px: 1 }}
                 >
                   Voltar às atividades
                 </Button>
@@ -624,13 +669,15 @@ export default function StudentPage() {
                 />
               </Box>
 
-              <Card sx={{ p: { xs: 1.75, sm: 3.5 } }}>
-                <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.02em', mb: 0.5, fontSize: { xs: '1.1rem', sm: '1.35rem' } }}>
-                  {activeExerciseEntry.exercise?.title}
-                </Typography>
-                <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mb: 3 }}>
-                  Nível: {activeExerciseEntry.exercise?.level || 'Geral'}
-                </Typography>
+              <Card sx={{ p: { xs: 1.5, sm: 2.5 }, bgcolor: '#0f1722', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.02em', color: '#f8fafc', fontSize: { xs: '1.02rem', sm: '1.2rem' } }}>
+                    {activeExerciseEntry.exercise?.title}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                    {activeExerciseEntry.exercise?.level || 'Geral'}
+                  </Typography>
+                </Box>
 
                 {activeExerciseEntry.status === 'completed' ? (
                   renderCompletedSummary(activeExerciseEntry)
@@ -688,16 +735,16 @@ export default function StudentPage() {
                         p: 1.5,
                         cursor: 'pointer',
                         borderRadius: 3,
-                        bgcolor: isSelected ? `${lesson.accent}22` : 'rgba(15, 23, 34, 0.78)',
+                        bgcolor: isSelected ? `${lesson.accent}1f` : 'background.paper',
                         border: isSelected
-                          ? `1px solid ${lesson.accent}`
-                          : '1px solid rgba(255, 255, 255, 0.07)',
+                          ? `1.5px solid ${lesson.accent}`
+                          : isDark ? '1px solid rgba(255, 255, 255, 0.07)' : '1px solid rgba(15, 23, 42, 0.1)',
                         transition: 'all 0.18s',
                         '&:hover': { borderColor: `${lesson.accent}88` },
                       }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: isSelected ? lesson.accent : '#94a3b8' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: isSelected ? lesson.accent : 'text.secondary' }}>
                           Lição {lesson.number}
                         </Typography>
                         {allLessonDone && <CheckCircleRoundedIcon sx={{ fontSize: 15, color: '#22c55e' }} />}
@@ -710,14 +757,14 @@ export default function StudentPage() {
                           WebkitBoxOrient: 'vertical',
                           overflow: 'hidden',
                           fontWeight: 600,
-                          color: '#f8fafc',
+                          color: 'text.primary',
                           lineHeight: 1.3,
                           minHeight: 32,
                         }}
                       >
                         {lesson.title}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#64748b', fontSize: '0.68rem', mt: 0.5, display: 'block' }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem', mt: 0.5, display: 'block' }}>
                         {lessonDone}/{lessonEx.length} feitas
                       </Typography>
                     </Card>
@@ -730,8 +777,9 @@ export default function StudentPage() {
                 sx={{
                   p: { xs: 2.5, sm: 3.5 },
                   mb: 3,
-                  background:
-                    'linear-gradient(135deg, rgba(15, 23, 34, 0.95) 0%, rgba(15, 36, 44, 0.85) 100%)',
+                  background: isDark
+                    ? 'linear-gradient(135deg, rgba(15, 23, 34, 0.95) 0%, rgba(15, 36, 44, 0.85) 100%)'
+                    : 'linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%)',
                   border: `1px solid ${currentLessonObj.accent}44`,
                 }}
               >
@@ -932,12 +980,10 @@ export default function StudentPage() {
                       onClick={() => setStatusFilter(f.key)}
                       sx={{
                         fontWeight: 600,
-                        bgcolor: statusFilter === f.key ? '#14b8a6' : 'rgba(15, 23, 34, 0.85)',
-                        color: statusFilter === f.key ? '#041214' : '#cbd5e1',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        '&:hover': {
-                          bgcolor: statusFilter === f.key ? '#2dd4bf' : 'rgba(255,255,255,0.06)',
-                        },
+                        bgcolor: statusFilter === f.key ? '#14b8a6' : isDark ? 'rgba(15, 23, 34, 0.85)' : '#ffffff',
+                        color: statusFilter === f.key ? '#041214' : 'text.primary',
+                        border: '1px solid',
+                        borderColor: 'divider',
                       }}
                     />
                   ))}
@@ -947,9 +993,10 @@ export default function StudentPage() {
                     onClick={() => setSelectedLessonId(selectedLessonId === 'all' ? currentModuleLessons[0].id : 'all')}
                     sx={{
                       fontWeight: 600,
-                      bgcolor: selectedLessonId === 'all' ? 'rgba(56,189,248,0.2)' : 'transparent',
-                      color: selectedLessonId === 'all' ? '#7dd3fc' : '#94a3b8',
-                      border: '1px solid rgba(255,255,255,0.1)',
+                      bgcolor: selectedLessonId === 'all' ? 'rgba(14,165,233,0.18)' : 'background.paper',
+                      color: selectedLessonId === 'all' ? (isDark ? '#7dd3fc' : '#0369a1') : 'text.secondary',
+                      border: '1px solid',
+                      borderColor: 'divider',
                     }}
                   />
                 </Box>
@@ -1008,7 +1055,7 @@ export default function StudentPage() {
                             <RadioButtonUncheckedRoundedIcon sx={{ color: '#475569', mt: 0.25 }} />
                           )}
                           <Box>
-                            <Typography sx={{ fontWeight: 600, fontSize: '0.98rem', color: '#f8fafc' }}>
+                            <Typography sx={{ fontWeight: 600, fontSize: '0.98rem', color: 'text.primary' }}>
                               {entry.exercise?.title || 'Atividade sem título'}
                             </Typography>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.75, flexWrap: 'wrap' }}>
@@ -1019,17 +1066,17 @@ export default function StudentPage() {
                                   height: 22,
                                   fontSize: '0.72rem',
                                   fontWeight: 600,
-                                  bgcolor: 'rgba(255,255,255,0.05)',
-                                  color: typeInfo.color,
+                                  bgcolor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.06)',
+                                  color: isDark ? typeInfo.color : '#0f766e',
                                 }}
                               />
                               {entry.exercise?.level && (
-                                <Typography variant="caption" sx={{ color: '#64748b' }}>
+                                <Typography variant="caption" color="text.secondary">
                                   {entry.exercise.level}
                                 </Typography>
                               )}
                               {isDone && entry.totalQuestions > 0 && (
-                                <Typography variant="caption" sx={{ color: '#4ade80', fontWeight: 600 }}>
+                                <Typography variant="caption" sx={{ color: 'success.main', fontWeight: 600 }}>
                                   • Nota: {entry.score}/{entry.totalQuestions}
                                 </Typography>
                               )}
@@ -1077,213 +1124,192 @@ export default function StudentPage() {
 
               {/* Navegação de 3 abas limpas */}
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}>
-                <Button
-                  startIcon={<MenuBookRoundedIcon />}
-                  onClick={() => setActiveTab('modules')}
-                  sx={{
-                    px: 2.25,
-                    py: 1,
-                    bgcolor: activeTab === 'modules' ? 'rgba(20, 184, 166, 0.15)' : 'transparent',
-                    color: activeTab === 'modules' ? '#5eead4' : '#94a3b8',
-                    border: `1px solid ${activeTab === 'modules' ? 'rgba(45, 212, 191, 0.35)' : 'rgba(255,255,255,0.08)'}`,
-                  }}
-                >
-                  Níveis CEFR (A1–C2)
-                </Button>
-                <Button
-                  startIcon={<InsightsRoundedIcon />}
-                  onClick={() => setActiveTab('progress')}
-                  sx={{
-                    px: 2.25,
-                    py: 1,
-                    bgcolor: activeTab === 'progress' ? 'rgba(20, 184, 166, 0.15)' : 'transparent',
-                    color: activeTab === 'progress' ? '#5eead4' : '#94a3b8',
-                    border: `1px solid ${activeTab === 'progress' ? 'rgba(45, 212, 191, 0.35)' : 'rgba(255,255,255,0.08)'}`,
-                  }}
-                >
-                  Meu Progresso
-                </Button>
-                <Button
-                  startIcon={<TranslateRoundedIcon />}
-                  onClick={() => setActiveTab('vocab')}
-                  sx={{
-                    px: 2.25,
-                    py: 1,
-                    bgcolor: activeTab === 'vocab' ? 'rgba(20, 184, 166, 0.15)' : 'transparent',
-                    color: activeTab === 'vocab' ? '#5eead4' : '#94a3b8',
-                    border: `1px solid ${activeTab === 'vocab' ? 'rgba(45, 212, 191, 0.35)' : 'rgba(255,255,255,0.08)'}`,
-                  }}
-                >
-                  Vocabulário em Geral
-                </Button>
+                {[
+                  { key: 'modules', label: 'Níveis CEFR (A1–C2)', icon: <MenuBookRoundedIcon /> },
+                  { key: 'progress', label: 'Meu Progresso', icon: <InsightsRoundedIcon /> },
+                  { key: 'vocab', label: 'Vocabulário em Geral', icon: <TranslateRoundedIcon /> },
+                ].map((t) => (
+                  <Button
+                    key={t.key}
+                    startIcon={t.icon}
+                    onClick={() => setActiveTab(t.key)}
+                    sx={{
+                      px: 2.25,
+                      py: 1,
+                      bgcolor: activeTab === t.key ? (isDark ? 'rgba(20, 184, 166, 0.16)' : 'rgba(15, 118, 110, 0.12)') : 'background.paper',
+                      color: activeTab === t.key ? (isDark ? '#5eead4' : '#0f766e') : 'text.secondary',
+                      border: `1px solid ${activeTab === t.key ? 'rgba(20, 184, 166, 0.45)' : isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.14)'}`,
+                    }}
+                  >
+                    {t.label}
+                  </Button>
+                ))}
               </Box>
 
               {activeTab === 'vocab' ? (
                 <VocabularyReadingHub />
               ) : activeTab === 'modules' ? (
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
-                    gap: 2.25,
-                  }}
-                >
-                  {CEFR_MODULES.map((mod) => {
-                    const isUnlocked = mod.unlocked;
-                    const modLessons = CEFR_LESSONS_MAP[mod.id] || [];
-                    const modExercises = assignedExercises.filter((p) => getCefrModuleForExercise(p) === mod.id);
-                    const modDone = modExercises.filter((p) => p.status === 'completed').length;
-                    const modPercent = modExercises.length > 0 ? Math.round((modDone / modExercises.length) * 100) : 0;
+                <>
+                  {/* Banner limpo: Teste de Nivelamento Adaptativo (Modelo Cambridge) */}
+                  <Card
+                    sx={{
+                      p: { xs: 2, sm: 2.25 },
+                      mb: 3,
+                      display: 'flex',
+                      flexDirection: { xs: 'column', sm: 'row' },
+                      alignItems: { xs: 'flex-start', sm: 'center' },
+                      justifyContent: 'space-between',
+                      gap: 2,
+                      borderColor: 'rgba(20, 184, 166, 0.3)',
+                    }}
+                  >
+                    <Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                          Teste de Nivelamento Internacional (A1 → C2)
+                        </Typography>
+                        {placementLevel && (
+                          <Chip
+                            size="small"
+                            label={`Seu nível: ${placementLevel.toUpperCase()}`}
+                            color="primary"
+                            sx={{ height: 22, fontWeight: 700 }}
+                          />
+                        )}
+                      </Box>
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                        Avaliação adaptativa estilo Cambridge (Grammar, Vocabulary, Reading e Listening) para descobrir seu nível real.
+                      </Typography>
+                    </Box>
+                    <Button
+                      variant="contained"
+                      startIcon={<FactCheckRoundedIcon />}
+                      onClick={() => setShowPlacementTest(true)}
+                      sx={{ px: 2.5, flexShrink: 0 }}
+                    >
+                      {placementLevel ? 'Refazer Nivelamento' : 'Fazer Teste de Nivelamento'}
+                    </Button>
+                  </Card>
 
-                    return (
-                      <Card
-                        key={mod.id}
-                        onClick={() => {
-                          if (isUnlocked) handleOpenModule(mod.id);
-                        }}
-                        sx={{
-                          p: 2.75,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          justifyContent: 'space-between',
-                          minHeight: 280,
-                          cursor: isUnlocked ? 'pointer' : 'default',
-                          opacity: isUnlocked ? 1 : 0.65,
-                          background: isUnlocked
-                            ? 'linear-gradient(155deg, rgba(15, 23, 34, 0.96) 0%, rgba(15, 36, 44, 0.85) 100%)'
-                            : 'rgba(15, 23, 34, 0.65)',
-                          border: isUnlocked
-                            ? `1px solid ${mod.accent}44`
-                            : '1px solid rgba(255, 255, 255, 0.06)',
-                          transition: 'transform 0.18s, border-color 0.2s',
-                          ...(isUnlocked && {
-                            '&:hover': {
-                              transform: 'translateY(-3px)',
-                              borderColor: `${mod.accent}99`,
-                            },
-                          }),
-                        }}
-                      >
-                        <Box>
-                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
-                            <Chip
-                              size="small"
-                              label={mod.badge}
+                  {/* Grade enxuta dos 6 níveis CEFR */}
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+                      gap: 2,
+                    }}
+                  >
+                    {CEFR_MODULES.map((mod) => {
+                      const isUnlocked = mod.unlocked;
+                      const modLessons = CEFR_LESSONS_MAP[mod.id] || [];
+                      const modExercises = assignedExercises.filter((p) => getCefrModuleForExercise(p) === mod.id);
+                      const modDone = modExercises.filter((p) => p.status === 'completed').length;
+                      const modPercent = modExercises.length > 0 ? Math.round((modDone / modExercises.length) * 100) : 0;
+
+                      return (
+                        <Card
+                          key={mod.id}
+                          onClick={() => {
+                            if (isUnlocked) handleOpenModule(mod.id);
+                          }}
+                          sx={{
+                            p: 2.5,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'space-between',
+                            minHeight: 210,
+                            cursor: isUnlocked ? 'pointer' : 'default',
+                            border: isUnlocked ? `1px solid ${mod.accent}44` : undefined,
+                            transition: 'transform 0.16s, border-color 0.2s',
+                            ...(isUnlocked && {
+                              '&:hover': {
+                                transform: 'translateY(-2px)',
+                                borderColor: `${mod.accent}99`,
+                              },
+                            }),
+                          }}
+                        >
+                          <Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.25 }}>
+                              <Chip
+                                size="small"
+                                label={mod.badge}
+                                sx={{
+                                  fontWeight: 700,
+                                  bgcolor: `${mod.accent}20`,
+                                  color: mod.accent,
+                                }}
+                              />
+                              {certifications[mod.id] && (
+                                <Chip
+                                  size="small"
+                                  icon={<WorkspacePremiumRoundedIcon sx={{ fontSize: 14, color: '#fbbf24 !important' }} />}
+                                  label={`${certifications[mod.id].score.toFixed(1)}`}
+                                  sx={{ height: 22, fontSize: '0.7rem', fontWeight: 700, bgcolor: 'rgba(251, 191, 36, 0.16)', color: '#d97706' }}
+                                />
+                              )}
+                            </Box>
+
+                            <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.02em', mb: 0.5 }}>
+                              Nível {mod.code} — {mod.title}
+                            </Typography>
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
                               sx={{
-                                fontWeight: 700,
-                                bgcolor: isUnlocked ? `${mod.accent}22` : 'rgba(255,255,255,0.06)',
-                                color: isUnlocked ? mod.accent : '#94a3b8',
-                                border: isUnlocked ? `1px solid ${mod.accent}44` : 'none',
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical',
+                                overflow: 'hidden',
+                                lineHeight: 1.5,
+                              }}
+                            >
+                              {mod.objective}
+                            </Typography>
+                          </Box>
+
+                          <Box sx={{ mt: 2.25 }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.75 }}>
+                              <Typography variant="caption" color="text.secondary">
+                                {modLessons.length} lições • {modExercises.length} atividades
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: mod.accent, fontWeight: 700 }}>
+                                {modPercent}%
+                              </Typography>
+                            </Box>
+                            <LinearProgress
+                              variant="determinate"
+                              value={modPercent}
+                              sx={{
+                                height: 6,
+                                borderRadius: 99,
+                                mb: 1.75,
+                                bgcolor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.08)',
+                                '& .MuiLinearProgress-bar': {
+                                  borderRadius: 99,
+                                  background: `linear-gradient(90deg, ${mod.accent}, #14b8a6)`,
+                                },
                               }}
                             />
-                            {certifications[mod.id] ? (
-                              <Chip
-                                size="small"
-                                icon={<WorkspacePremiumRoundedIcon sx={{ fontSize: 14, color: '#fbbf24 !important' }} />}
-                                label={`Certificado (${certifications[mod.id].score.toFixed(1)})`}
-                                sx={{
-                                  height: 22,
-                                  fontSize: '0.7rem',
-                                  fontWeight: 700,
-                                  bgcolor: 'rgba(251, 191, 36, 0.14)',
-                                  color: '#fcd34d',
-                                }}
-                              />
-                            ) : !isUnlocked && (
-                              <Chip
-                                size="small"
-                                icon={<LockRoundedIcon sx={{ fontSize: 13, color: '#94a3b8 !important' }} />}
-                                label="Em breve"
-                                sx={{ height: 22, fontSize: '0.7rem', bgcolor: 'rgba(255,255,255,0.05)', color: '#94a3b8' }}
-                              />
-                            )}
+                            <Button
+                              fullWidth
+                              size="small"
+                              variant="contained"
+                              endIcon={<ArrowForwardRoundedIcon />}
+                              sx={{
+                                background: `linear-gradient(135deg, ${mod.accent}, #14b8a6)`,
+                                color: '#ffffff',
+                                '&:hover': { filter: 'brightness(1.06)' },
+                              }}
+                            >
+                              Acessar Nível {mod.code}
+                            </Button>
                           </Box>
-
-                          <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.02em', mb: 0.5 }}>
-                            Nível {mod.code} — {mod.title}
-                          </Typography>
-                          <Typography variant="body2" sx={{ color: '#94a3b8', lineHeight: 1.5, mb: 1.5 }}>
-                            {mod.objective}
-                          </Typography>
-
-                          {/* Principais tópicos CEFR */}
-                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.6, mb: 1.5 }}>
-                            {mod.grammar.slice(0, 4).map((g) => (
-                              <Chip
-                                key={g}
-                                size="small"
-                                label={g}
-                                sx={{
-                                  height: 20,
-                                  fontSize: '0.67rem',
-                                  bgcolor: 'rgba(255,255,255,0.04)',
-                                  color: '#cbd5e1',
-                                }}
-                              />
-                            ))}
-                          </Box>
-
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              display: 'block',
-                              fontStyle: 'italic',
-                              color: '#64748b',
-                              lineHeight: 1.4,
-                            }}
-                          >
-                            “{mod.example}”
-                          </Typography>
-                        </Box>
-
-                        <Box sx={{ mt: 2.5 }}>
-                          {isUnlocked ? (
-                            <>
-                              <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.75 }}>
-                                <Typography variant="caption" sx={{ color: '#94a3b8' }}>
-                                  {modLessons.length} lições • {modExercises.length} atividades
-                                </Typography>
-                                <Typography variant="caption" sx={{ color: mod.accent, fontWeight: 700 }}>
-                                  {modPercent}%
-                                </Typography>
-                              </Box>
-                              <LinearProgress
-                                variant="determinate"
-                                value={modPercent}
-                                sx={{
-                                  height: 6,
-                                  borderRadius: 99,
-                                  mb: 1.75,
-                                  bgcolor: 'rgba(255,255,255,0.07)',
-                                  '& .MuiLinearProgress-bar': {
-                                    borderRadius: 99,
-                                    background: `linear-gradient(90deg, ${mod.accent}, #2dd4bf)`,
-                                  },
-                                }}
-                              />
-                              <Button
-                                fullWidth
-                                variant="contained"
-                                endIcon={<ArrowForwardRoundedIcon />}
-                                sx={{
-                                  background: `linear-gradient(135deg, ${mod.accent}, #14b8a6)`,
-                                  color: '#ffffff',
-                                  '&:hover': { filter: 'brightness(1.08)' },
-                                }}
-                              >
-                                Acessar Nível {mod.code}
-                              </Button>
-                            </>
-                          ) : (
-                            <Typography variant="caption" sx={{ color: '#64748b' }}>
-                              Roteiro CEFR pronto • Em breve na trilha
-                            </Typography>
-                          )}
-                        </Box>
-                      </Card>
-                    );
-                  })}
-                </Box>
+                        </Card>
+                      );
+                    })}
+                  </Box>
+                </>
               ) : (
                 /* ==================== ABA 2: MEU PROGRESSO ==================== */
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

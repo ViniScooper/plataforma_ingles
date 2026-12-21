@@ -328,7 +328,7 @@ export default function CefrExamModal({
           Voltar ao Nível {exam.code}
         </Button>
 
-        <Card sx={{ p: { xs: 2.5, sm: 4 } }}>
+        <Card sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: '#0f1722', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.08)' }}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 3 }}>
             <Box>
               <Typography variant="overline" sx={{ color: report.passed ? '#4ade80' : '#fbbf24', fontWeight: 800 }}>
@@ -497,7 +497,7 @@ export default function CefrExamModal({
         />
       </Box>
 
-      <Card sx={{ p: { xs: 2.5, sm: 4 } }}>
+      <Card sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: '#0f1722', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.08)' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 0.5 }}>
           <EmojiEventsRoundedIcon sx={{ color: '#fbbf24' }} />
           <Typography variant="h5" sx={{ fontWeight: 700, letterSpacing: '-0.02em' }}>

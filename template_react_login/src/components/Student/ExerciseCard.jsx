@@ -121,38 +121,47 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
           </Box>
         </Box>
 
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: {
+              xs: Array.isArray(q.options) && q.options.every((o) => String(o).length <= 18) ? '1fr 1fr' : '1fr',
+              sm: '1fr 1fr',
+            },
+            gap: 1.1,
+          }}
+        >
           {Array.isArray(q.options) && q.options.map((opt) => {
             const isSelected = studentChoice === opt;
             const isCorrectOpt = result ? (q.correct === opt || q.a === opt) : false;
             const isStudentIncorrect = result ? (!result.isCorrect && studentChoice === opt) : false;
             
-            let borderColor = 'rgba(255, 255, 255, 0.08)';
+            let borderColor = 'rgba(255, 255, 255, 0.1)';
             let bgcolor = 'rgba(255, 255, 255, 0.02)';
             let glowColor = 'transparent';
             let textColor = '#cbd5e1';
             
             if (isSelected && !validation) {
-              borderColor = '#00b4d8';
-              bgcolor = 'rgba(0, 180, 216, 0.08)';
-              glowColor = 'rgba(0, 180, 216, 0.2)';
+              borderColor = '#14b8a6';
+              bgcolor = 'rgba(20, 184, 166, 0.12)';
+              glowColor = 'rgba(20, 184, 166, 0.18)';
               textColor = '#fff';
             }
             
             if (validation) {
               const correctVal = q.correct || q.a || '';
               if (opt === correctVal) {
-                borderColor = '#48c78e';
-                bgcolor = 'rgba(72, 199, 142, 0.12)';
-                glowColor = 'rgba(72, 199, 142, 0.1)';
-                textColor = '#a5d6a7';
+                borderColor = '#22c55e';
+                bgcolor = 'rgba(34, 197, 94, 0.14)';
+                glowColor = 'rgba(34, 197, 94, 0.1)';
+                textColor = '#86efac';
               } else if (isStudentIncorrect) {
-                borderColor = '#ff8fa3';
-                bgcolor = 'rgba(255, 143, 163, 0.12)';
-                textColor = '#ffcbd5';
+                borderColor = '#f87171';
+                bgcolor = 'rgba(248, 113, 113, 0.14)';
+                textColor = '#fecaca';
               } else {
                 bgcolor = 'rgba(255,255,255,0.01)';
-                textColor = 'rgba(255,255,255,0.25)';
+                textColor = 'rgba(255,255,255,0.3)';
                 borderColor = 'transparent';
               }
             }
@@ -162,40 +171,42 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                 key={opt}
                 onClick={() => !validation && setAnswers({ ...answers, [idx]: opt })}
                 sx={{
-                  p: 2.2,
-                  borderRadius: 3.5,
+                  py: 1.15,
+                  px: 1.6,
+                  minHeight: 44,
+                  borderRadius: 2.5,
                   border: `1.5px solid ${borderColor}`,
                   bgcolor: bgcolor,
                   cursor: validation ? 'default' : 'pointer',
-                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                  transition: 'all 0.18s ease',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  boxShadow: glowColor !== 'transparent' ? `0 0 15px ${glowColor}` : 'none',
+                  gap: 1,
+                  boxShadow: glowColor !== 'transparent' ? `0 0 12px ${glowColor}` : 'none',
                   '&:hover': {
-                    border: validation ? borderColor : '1.5px solid #00b4d8',
-                    bgcolor: validation ? bgcolor : 'rgba(0, 180, 216, 0.05)',
-                    transform: validation ? 'none' : 'translateX(4px)'
+                    border: validation ? borderColor : '1.5px solid #14b8a6',
+                    bgcolor: validation ? bgcolor : 'rgba(20, 184, 166, 0.08)',
                   }
                 }}
               >
-                <Typography sx={{ color: textColor, fontWeight: isSelected || isCorrectOpt ? 700 : 500, fontSize: '0.95rem' }}>
+                <Typography sx={{ color: textColor, fontWeight: isSelected || isCorrectOpt ? 700 : 500, fontSize: '0.92rem', lineHeight: 1.3 }}>
                   {opt}
                 </Typography>
                 
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
                   {validation ? (
                     (opt === q.correct || opt === q.a) ? (
-                      <span style={{ color: '#48c78e', fontWeight: 900, fontSize: '1.2rem' }}>✓</span>
+                      <span style={{ color: '#22c55e', fontWeight: 900, fontSize: '1.05rem' }}>✓</span>
                     ) : isStudentIncorrect ? (
-                      <span style={{ color: '#ff8fa3', fontWeight: 900, fontSize: '1.2rem' }}>✗</span>
+                      <span style={{ color: '#f87171', fontWeight: 900, fontSize: '1.05rem' }}>✗</span>
                     ) : null
                   ) : (
                     <Box sx={{
-                      width: 20, height: 20,
+                      width: 17, height: 17,
                       borderRadius: '50%',
-                      border: isSelected ? '6px solid #00b4d8' : '2px solid rgba(255,255,255,0.2)',
-                      transition: 'all 0.2s ease',
+                      border: isSelected ? '5px solid #14b8a6' : '2px solid rgba(255,255,255,0.22)',
+                      transition: 'all 0.18s ease',
                       bgcolor: 'transparent'
                     }} />
                   )}
@@ -209,22 +220,18 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
   };
 
   return (
-    <Box sx={{ mb: 3, animation: 'fadeIn 0.3s ease' }}>
+    <Box sx={{ mb: 1.5, animation: 'fadeIn 0.25s ease' }}>
       {text && (
         <Box sx={{
-          p: 3,
-          backgroundColor: 'rgba(0, 180, 216, 0.05)',
-          borderLeft: '4px solid #00b4d8',
-          borderRadius: 3.5,
-          mb: 3,
-          boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
+          py: 1.15,
+          px: 1.6,
+          backgroundColor: 'rgba(20, 184, 166, 0.06)',
+          borderLeft: '3px solid #14b8a6',
+          borderRadius: 2,
+          mb: 1.5,
         }}>
-          <Box sx={{ mb: 1.5 }}>
-            <Typography variant="subtitle2" sx={{ color: '#00b4d8', fontWeight: 800, letterSpacing: 0.5, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 1 }}>
-              📖 Contexto de Leitura:
-            </Typography>
-          </Box>
-          <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#cbd5e1', fontSize: '1rem' }}>
+          <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.45, color: '#cbd5e1', fontSize: '0.86rem' }}>
+            <strong style={{ color: '#2dd4bf', marginRight: 6 }}>Contexto:</strong>
             {text}
           </Typography>
         </Box>
@@ -236,20 +243,20 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          mb: 2.5,
-          pb: 1.5,
+          mb: 1.5,
+          pb: 1,
           borderBottom: '1px solid rgba(255,255,255,0.06)',
           flexWrap: 'wrap',
-          gap: 1.5
+          gap: 1
         }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 900, color: '#00b4d8', fontSize: '0.88rem' }}>
-              🎯 Questão {currentStep + 1} de {total}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#2dd4bf', fontSize: '0.84rem' }}>
+              Questão {currentStep + 1} de {total}
             </Typography>
             <Chip
               label={`${answeredCount}/${total} respondidas`}
               size="small"
-              sx={{ bgcolor: answeredCount === total ? 'rgba(72, 199, 142, 0.15)' : 'rgba(255,255,255,0.06)', color: answeredCount === total ? '#48c78e' : 'rgba(255,255,255,0.6)', fontWeight: 800, fontSize: '0.68rem' }}
+              sx={{ height: 22, bgcolor: answeredCount === total ? 'rgba(34, 197, 94, 0.15)' : 'rgba(255,255,255,0.06)', color: answeredCount === total ? '#4ade80' : 'rgba(255,255,255,0.65)', fontWeight: 700, fontSize: '0.68rem' }}
             />
           </Box>
 
@@ -327,7 +334,7 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
           {renderSingleQuestion(questions[currentStep], currentStep)}
 
           {/* Carousel Footer Navigation */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.25, mt: 3, pt: 2, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.25, mt: 2, pt: 1.5, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
             <Button
               variant="outlined"
               disabled={currentStep === 0}
@@ -344,7 +351,7 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                 '&:hover': { borderColor: '#00b4d8', bgcolor: 'rgba(0,180,216,0.08)' }
               }}
             >
-              ⬅️ Anterior
+              Anterior
             </Button>
 
             {currentStep < total - 1 ? (
@@ -355,16 +362,15 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                   borderRadius: 3,
                   fontWeight: 800,
                   textTransform: 'none',
-                  bgcolor: '#00b4d8',
-                  color: '#fff',
+                  bgcolor: '#14b8a6',
+                  color: '#041214',
                   px: { xs: 1.75, sm: 3 },
                   py: 0.9,
                   fontSize: { xs: '0.82rem', sm: '0.9rem' },
-                  boxShadow: '0 4px 15px rgba(0,180,216,0.3)',
-                  '&:hover': { bgcolor: '#0096c7' }
+                  '&:hover': { bgcolor: '#2dd4bf' }
                 }}
               >
-                Próxima ➡️
+                Próxima →
               </Button>
             ) : (
               <Chip
@@ -1468,12 +1474,12 @@ function FlashcardsRenderer({ exercise, onAllSeen }) {
             flex: { xs: 1, sm: 'none' },
             fontWeight: 800,
             textTransform: 'none',
-            background: 'linear-gradient(135deg, #00b4d8, #0077b6)', 
+            background: 'linear-gradient(135deg, #0f766e, #14b8a6)', 
             color: '#fff',
-            '&:hover': { background: 'linear-gradient(135deg, #00c0f0, #0096c7)' } 
+            '&:hover': { background: 'linear-gradient(135deg, #115e59, #0d9488)' } 
           }}
         >
-          {current === cards.length - 1 ? 'Concluir ✅' : 'Próximo →'}
+          {current === cards.length - 1 ? 'Concluir' : 'Próximo →'}
         </Button>
       </Box>
 

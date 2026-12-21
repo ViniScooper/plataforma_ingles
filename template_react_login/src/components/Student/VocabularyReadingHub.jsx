@@ -10,6 +10,7 @@ import {
   IconButton,
   Collapse,
   Alert,
+  useTheme,
 } from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import VolumeUpRoundedIcon from '@mui/icons-material/VolumeUpRounded';
@@ -21,8 +22,10 @@ import QuizRoundedIcon from '@mui/icons-material/QuizRounded';
 import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
 import VisibilityOffRoundedIcon from '@mui/icons-material/VisibilityOffRounded';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
+import ForumRoundedIcon from '@mui/icons-material/ForumRounded';
 import speechService from '../../utils/textToSpeech';
 import { VOCAB_CATEGORIES, READING_TEXTS } from '../../data/vocabularyAndReadingData';
+import RoleplayChat from './RoleplayChat';
 
 // Ilustrações SVG educativas para cada situação
 function SituationSceneSVG({ categoryId }) {
@@ -100,7 +103,10 @@ function SituationSceneSVG({ categoryId }) {
 }
 
 export default function VocabularyReadingHub() {
-  // Sub-tab: 'vocab' | 'reading'
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+
+  // Sub-tab: 'vocab' | 'reading' | 'roleplay'
   const [section, setSection] = useState('vocab');
 
   // Vocab states
@@ -211,14 +217,14 @@ export default function VocabularyReadingHub() {
           <Typography
             variant="body1"
             sx={{
-              color: '#f1f5f9',
+              color: 'text.primary',
               lineHeight: 1.85,
               fontSize: '1.02rem',
               whiteSpace: 'pre-line',
               p: 2.5,
               borderRadius: 2.5,
-              bgcolor: 'rgba(8, 12, 18, 0.65)',
-              border: '1px solid rgba(255,255,255,0.07)',
+              bgcolor: isDark ? 'rgba(8, 12, 18, 0.65)' : '#f8fafc',
+              border: isDark ? '1px solid rgba(255,255,255,0.07)' : '1px solid rgba(15,23,42,0.1)',
             }}
           >
             {activeText.text}
@@ -231,7 +237,7 @@ export default function VocabularyReadingHub() {
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                 {activeText.glossary.map((g) => (
-                  <Chip key={g.word} size="small" label={`${g.word} = ${g.meaning}`} sx={{ bgcolor: 'rgba(8,12,18,0.65)', color: '#e2e8f0' }} />
+                  <Chip key={g.word} size="small" label={`${g.word} = ${g.meaning}`} sx={{ bgcolor: isDark ? 'rgba(8,12,18,0.65)' : '#ffffff', color: 'text.primary', border: '1px solid', borderColor: 'divider' }} />
                 ))}
               </Box>
             </Box>
@@ -254,8 +260,8 @@ export default function VocabularyReadingHub() {
             {activeText.questions.map((item, idx) => {
               const picked = answers[idx];
               return (
-                <Box key={idx} sx={{ p: 2, borderRadius: 2.5, bgcolor: 'rgba(8, 12, 18, 0.55)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#f8fafc', mb: 1.25 }}>
+                <Box key={idx} sx={{ p: 2, borderRadius: 2.5, bgcolor: isDark ? 'rgba(8, 12, 18, 0.55)' : '#f8fafc', border: '1px solid', borderColor: 'divider' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', mb: 1.25 }}>
                     {idx + 1}. {item.q}
                   </Typography>
                   <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
@@ -277,9 +283,9 @@ export default function VocabularyReadingHub() {
                             wordBreak: 'break-word',
                             py: 1,
                             px: 1.5,
-                            borderColor: showRight ? '#22c55e' : showWrong ? '#f87171' : selected ? '#14b8a6' : 'rgba(255,255,255,0.1)',
+                            borderColor: showRight ? '#22c55e' : showWrong ? '#f87171' : selected ? '#14b8a6' : 'divider',
                             bgcolor: showRight ? 'rgba(34,197,94,0.14)' : showWrong ? 'rgba(248,113,113,0.14)' : selected ? 'rgba(20,184,166,0.16)' : 'transparent',
-                            color: '#f8fafc',
+                            color: 'text.primary',
                           }}
                         >
                           {opt}
@@ -316,16 +322,16 @@ export default function VocabularyReadingHub() {
 
   return (
     <Box>
-      {/* Seletor: Situações & Viagem vs Banco de Textos */}
+      {/* Seletor: Situações & Viagem vs Banco de Textos vs Roleplay */}
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.25, mb: 3 }}>
         <Button
           startIcon={<TranslateRoundedIcon />}
           onClick={() => setSection('vocab')}
           sx={{
             px: 2.25,
-            bgcolor: section === 'vocab' ? 'rgba(20, 184, 166, 0.16)' : 'rgba(15, 23, 34, 0.7)',
-            color: section === 'vocab' ? '#5eead4' : '#94a3b8',
-            border: `1px solid ${section === 'vocab' ? 'rgba(45, 212, 191, 0.4)' : 'rgba(255,255,255,0.08)'}`,
+            bgcolor: section === 'vocab' ? 'rgba(20, 184, 166, 0.16)' : 'background.paper',
+            color: section === 'vocab' ? (isDark ? '#5eead4' : '#0f766e') : 'text.secondary',
+            border: `1px solid ${section === 'vocab' ? 'rgba(20, 184, 166, 0.45)' : 'divider'}`,
           }}
         >
           Situações & Viagem (com Exercícios)
@@ -335,16 +341,30 @@ export default function VocabularyReadingHub() {
           onClick={() => setSection('reading')}
           sx={{
             px: 2.25,
-            bgcolor: section === 'reading' ? 'rgba(139, 92, 246, 0.16)' : 'rgba(15, 23, 34, 0.7)',
-            color: section === 'reading' ? '#c4b5fd' : '#94a3b8',
-            border: `1px solid ${section === 'reading' ? 'rgba(167, 139, 250, 0.4)' : 'rgba(255,255,255,0.08)'}`,
+            bgcolor: section === 'reading' ? 'rgba(139, 92, 246, 0.16)' : 'background.paper',
+            color: section === 'reading' ? (isDark ? '#c4b5fd' : '#6d28d9') : 'text.secondary',
+            border: `1px solid ${section === 'reading' ? 'rgba(139, 92, 246, 0.45)' : 'divider'}`,
           }}
         >
-          Banco de Textos & Interpretação ({READING_TEXTS.length})
+          Banco de Textos ({READING_TEXTS.length})
+        </Button>
+        <Button
+          startIcon={<ForumRoundedIcon />}
+          onClick={() => setSection('roleplay')}
+          sx={{
+            px: 2.25,
+            bgcolor: section === 'roleplay' ? 'rgba(14, 165, 233, 0.16)' : 'background.paper',
+            color: section === 'roleplay' ? (isDark ? '#7dd3fc' : '#0369a1') : 'text.secondary',
+            border: `1px solid ${section === 'roleplay' ? 'rgba(14, 165, 233, 0.45)' : 'divider'}`,
+          }}
+        >
+          Diálogos (Roleplay)
         </Button>
       </Box>
 
-      {section === 'vocab' ? (
+      {section === 'roleplay' ? (
+        <RoleplayChat />
+      ) : section === 'vocab' ? (
         /* ==================== SITUAÇÕES & VIAGEM COM ILUSTRAÇÃO + EXERCÍCIOS ==================== */
         <Box>
           {/* Chips das 6 categorias */}
@@ -358,9 +378,10 @@ export default function VocabularyReadingHub() {
                   onClick={() => handleSelectCat(cat.id)}
                   sx={{
                     fontWeight: 600,
-                    bgcolor: !search && selectedCat === cat.id ? cat.accent : 'rgba(15, 23, 34, 0.85)',
-                    color: !search && selectedCat === cat.id ? '#041214' : '#cbd5e1',
-                    border: '1px solid rgba(255,255,255,0.08)',
+                    bgcolor: !search && selectedCat === cat.id ? cat.accent : 'background.paper',
+                    color: !search && selectedCat === cat.id ? '#041214' : 'text.primary',
+                    border: '1px solid',
+                    borderColor: 'divider',
                   }}
                 />
               ))}
@@ -391,7 +412,9 @@ export default function VocabularyReadingHub() {
               sx={{
                 p: { xs: 2.25, sm: 3 },
                 mb: 2.5,
-                background: `linear-gradient(135deg, rgba(15, 23, 34, 0.96) 0%, rgba(15, 32, 42, 0.9) 100%)`,
+                background: isDark
+                  ? `linear-gradient(135deg, rgba(15, 23, 34, 0.96) 0%, rgba(15, 32, 42, 0.9) 100%)`
+                  : `linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%)`,
                 border: `1px solid ${currentCatObj.accent}44`,
                 display: 'flex',
                 flexDirection: { xs: 'column', sm: 'row' },
@@ -489,7 +512,7 @@ export default function VocabularyReadingHub() {
                 {currentCatObj.exercises.map((ex, idx) => {
                   const picked = sitAnswers[idx];
                   return (
-                    <Box key={idx} sx={{ p: 2.25, borderRadius: 2.5, bgcolor: 'rgba(8, 12, 18, 0.65)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                    <Box key={idx} sx={{ p: 2.25, borderRadius: 2.5, bgcolor: isDark ? 'rgba(8, 12, 18, 0.65)' : '#f8fafc', border: '1px solid', borderColor: 'divider' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 0.75 }}>
                         <Typography variant="caption" sx={{ color: currentCatObj.accent, fontWeight: 700 }}>
                           SITUAÇÃO {idx + 1} • {ex.situation}
@@ -498,7 +521,7 @@ export default function VocabularyReadingHub() {
                           <VolumeUpRoundedIcon fontSize="small" />
                         </IconButton>
                       </Box>
-                      <Typography variant="body1" sx={{ fontWeight: 600, color: '#f8fafc', mb: 1.5 }}>
+                      <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary', mb: 1.5 }}>
                         {ex.q}
                       </Typography>
 
@@ -516,11 +539,13 @@ export default function VocabularyReadingHub() {
                               sx={{
                                 justifyContent: 'flex-start',
                                 textAlign: 'left',
+                                whiteSpace: 'normal',
+                                lineHeight: 1.35,
                                 py: 1,
                                 px: 1.5,
-                                borderColor: showRight ? '#22c55e' : showWrong ? '#f87171' : selected ? '#14b8a6' : 'rgba(255,255,255,0.1)',
+                                borderColor: showRight ? '#22c55e' : showWrong ? '#f87171' : selected ? '#14b8a6' : 'divider',
                                 bgcolor: showRight ? 'rgba(34,197,94,0.14)' : showWrong ? 'rgba(248,113,113,0.14)' : selected ? 'rgba(20,184,166,0.16)' : 'transparent',
-                                color: '#f8fafc',
+                                color: 'text.primary',
                               }}
                             >
                               {opt}
@@ -583,14 +608,14 @@ export default function VocabularyReadingHub() {
                       label={item.tip}
                       sx={{ height: 20, fontSize: '0.68rem', mb: 0.75, bgcolor: `${item.accent}20`, color: item.accent, fontWeight: 700 }}
                     />
-                    <Typography variant="body1" sx={{ fontWeight: 700, color: '#f8fafc', lineHeight: 1.4 }}>
+                    <Typography variant="body1" sx={{ fontWeight: 700, color: 'text.primary', lineHeight: 1.4 }}>
                       {item.en}
                     </Typography>
                     <Typography
                       variant="body2"
                       sx={{
-                        color: hidePt ? 'transparent' : '#94a3b8',
-                        textShadow: hidePt ? '0 0 8px rgba(148,163,184,0.65)' : 'none',
+                        color: hidePt ? 'transparent' : 'text.secondary',
+                        textShadow: hidePt ? '0 0 8px rgba(100,116,139,0.65)' : 'none',
                         mt: 0.35,
                         transition: 'all 0.2s',
                         userSelect: hidePt ? 'none' : 'auto',
@@ -623,9 +648,10 @@ export default function VocabularyReadingHub() {
                 onClick={() => setLevelFilter(lvl)}
                 sx={{
                   fontWeight: 600,
-                  bgcolor: levelFilter === lvl ? '#8b5cf6' : 'rgba(15, 23, 34, 0.85)',
-                  color: levelFilter === lvl ? '#ffffff' : '#cbd5e1',
-                  border: '1px solid rgba(255,255,255,0.08)',
+                  bgcolor: levelFilter === lvl ? '#8b5cf6' : isDark ? 'rgba(15, 23, 34, 0.85)' : '#ffffff',
+                  color: levelFilter === lvl ? '#ffffff' : 'text.primary',
+                  border: '1px solid',
+                  borderColor: 'divider',
                 }}
               />
             ))}
