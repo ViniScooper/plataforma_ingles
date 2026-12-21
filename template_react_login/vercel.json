@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "http://137.131.185.243/plataforma-ingles/api/:path*"
+      "destination": "https://scholar-campus-indicated-enhancements.trycloudflare.com/api/:path*"
     },
     {
       "source": "/(.*)",

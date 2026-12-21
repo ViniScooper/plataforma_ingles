@@ -8,10 +8,11 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const { login } = useContext(AuthContext);
 
-  const [formData, setFormData] = useState({ 
-    email: localStorage.getItem('saved_login_email') || '', 
-    password: '' 
+  const [formData, setFormData] = useState({
+    email: localStorage.getItem('saved_login_email') || '',
+    password: '',
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(
     localStorage.getItem('remember_me') !== 'false'
   );
@@ -26,10 +27,8 @@ export default function LoginPage() {
 
   useEffect(() => {
     const ua = navigator.userAgent || '';
-    const checkIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const checkAndroid = /Android/.test(ua);
-    setIsIOS(checkIOS);
-    setIsAndroid(checkAndroid);
+    setIsIOS(/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+    setIsAndroid(/Android/.test(ua));
 
     const handleBeforeInstall = (e) => {
       e.preventDefault();
@@ -54,16 +53,14 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('reason') === 'session_expired') {
-      setError('Sua sessão foi encerrada porque este usuário se conectou em outro dispositivo.');
-      // Remove query param to clean up the URL
-      const newUrl = window.location.pathname;
-      window.history.replaceState({}, document.title, newUrl);
+      setError('Sua sessão foi encerrada porque este usuário entrou em outro dispositivo.');
+      window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
@@ -73,20 +70,22 @@ export default function LoginPage() {
 
     try {
       const response = await apiClient.post('/auth/signin', {
-        email: formData.email,
+        email: formData.email.trim(),
         password: formData.password,
       });
 
       if (rememberMe) {
-        localStorage.setItem('saved_login_email', formData.email);
+        localStorage.setItem('saved_login_email', formData.email.trim());
+        localStorage.setItem('remember_me', 'true');
       } else {
         localStorage.removeItem('saved_login_email');
+        localStorage.setItem('remember_me', 'false');
       }
 
       login(response.data.user, response.data.token, rememberMe);
       navigate(response.data.user.role === 'admin' ? '/admin' : '/student');
     } catch (err) {
-      setError(err.response?.data?.message || 'E-mail ou senha inválidos.');
+      setError(err.response?.data?.error || err.response?.data?.message || 'E-mail ou senha inválidos.');
     } finally {
       setLoading(false);
     }
@@ -95,496 +94,374 @@ export default function LoginPage() {
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
-        * {
-          margin: 0;
-          padding: 0;
-          box-sizing: border-box;
-        }
-
-        .login-root {
-          min-height: 100vh;
+        .we-login-root {
+          min-height: 100dvh;
           width: 100%;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-family: 'Inter', sans-serif;
-          background: linear-gradient(135deg, #0d1b2a 0%, #1a3a5c 35%, #0f2744 65%, #071525 100%);
-          position: relative;
-          overflow: hidden;
+          padding: 24px 16px;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          background:
+            radial-gradient(600px circle at 15% 15%, rgba(20, 184, 166, 0.12), transparent 60%),
+            radial-gradient(500px circle at 85% 85%, rgba(14, 165, 233, 0.12), transparent 60%),
+            #080c12;
+          color: #f8fafc;
+          box-sizing: border-box;
         }
 
-        .login-root::before {
-          content: '';
-          position: absolute;
-          width: 600px;
-          height: 600px;
-          border-radius: 50%;
-          background: radial-gradient(circle, rgba(0, 180, 216, 0.15) 0%, transparent 70%);
-          top: -150px;
-          right: -150px;
-          pointer-events: none;
-        }
-
-        .login-root::after {
-          content: '';
-          position: absolute;
-          width: 500px;
-          height: 500px;
-          border-radius: 50%;
-          background: radial-gradient(circle, rgba(72, 199, 142, 0.1) 0%, transparent 70%);
-          bottom: -150px;
-          left: -100px;
-          pointer-events: none;
-        }
-
-        .orb-1 {
-          position: absolute;
-          width: 300px;
-          height: 300px;
-          border-radius: 50%;
-          background: radial-gradient(circle, rgba(0, 119, 182, 0.2) 0%, transparent 70%);
-          top: 30%;
-          left: -80px;
-          pointer-events: none;
-          animation: floatOrb 8s ease-in-out infinite;
-        }
-
-        .orb-2 {
-          position: absolute;
-          width: 200px;
-          height: 200px;
-          border-radius: 50%;
-          background: radial-gradient(circle, rgba(72, 199, 142, 0.15) 0%, transparent 70%);
-          bottom: 20%;
-          right: 5%;
-          pointer-events: none;
-          animation: floatOrb 10s ease-in-out infinite reverse;
-        }
-
-        @keyframes floatOrb {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-30px); }
-        }
-
-        .login-card {
-          position: relative;
-          z-index: 10;
+        .we-card {
           width: 100%;
-          max-width: 420px;
-          margin: 24px;
-          background: rgba(255, 255, 255, 0.05);
-          backdrop-filter: blur(20px);
-          -webkit-backdrop-filter: blur(20px);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 24px;
-          padding: 48px 40px;
-          box-shadow:
-            0 32px 64px rgba(0, 0, 0, 0.4),
-            0 0 0 1px rgba(255,255,255,0.05) inset,
-            0 1px 0 rgba(255,255,255,0.1) inset;
-          animation: cardSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+          max-width: 400px;
+          background: rgba(15, 23, 34, 0.88);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: 20px;
+          padding: 36px 32px 30px;
+          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+          box-sizing: border-box;
         }
 
-        @keyframes cardSlideUp {
-          from {
-            opacity: 0;
-            transform: translateY(30px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        .logo-section {
+        .we-brand {
           display: flex;
           flex-direction: column;
           align-items: center;
-          margin-bottom: 36px;
-        }
-
-        .logo-img {
-          width: 180px;
-          height: auto;
-          object-fit: contain;
-          mix-blend-mode: screen;
-          filter: drop-shadow(0 4px 24px rgba(0, 180, 216, 0.3));
-          animation: logoPulse 3s ease-in-out infinite;
-        }
-
-        @keyframes logoPulse {
-          0%, 100% { filter: drop-shadow(0 4px 24px rgba(0, 180, 216, 0.3)); }
-          50% { filter: drop-shadow(0 4px 36px rgba(72, 199, 142, 0.4)); }
-        }
-
-        .login-subtitle {
-          margin-top: 12px;
-          color: rgba(255, 255, 255, 0.45);
-          font-size: 0.85rem;
-          font-weight: 400;
-          letter-spacing: 0.5px;
-        }
-
-        .divider {
-          width: 100%;
-          height: 1px;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+          text-align: center;
           margin-bottom: 28px;
         }
 
-        .form-group {
+        .we-logo-mark {
+          width: 52px;
+          height: 52px;
+          margin-bottom: 14px;
+          filter: drop-shadow(0 8px 20px rgba(20, 184, 166, 0.25));
+        }
+
+        .we-brand-name {
+          font-size: 1.65rem;
+          font-weight: 800;
+          letter-spacing: -0.03em;
+          color: #f8fafc;
+          margin: 0;
+          line-height: 1.1;
+        }
+
+        .we-brand-name span {
+          color: #2dd4bf;
+        }
+
+        .we-brand-sub {
+          margin: 8px 0 0;
+          font-size: 0.875rem;
+          color: #94a3b8;
+        }
+
+        .we-error {
+          background: rgba(239, 68, 68, 0.1);
+          border: 1px solid rgba(239, 68, 68, 0.35);
+          color: #fca5a5;
+          font-size: 0.82rem;
+          padding: 10px 12px;
+          border-radius: 10px;
+          margin-bottom: 18px;
+          line-height: 1.45;
+        }
+
+        .we-form {
           display: flex;
           flex-direction: column;
           gap: 16px;
-          margin-bottom: 8px;
         }
 
-        .field-wrapper {
+        .we-field {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .we-label {
+          font-size: 0.8rem;
+          font-weight: 600;
+          color: #cbd5e1;
+        }
+
+        .we-input-wrap {
           position: relative;
-        }
-
-        .field-label {
-          display: block;
-          font-size: 0.78rem;
-          font-weight: 500;
-          color: rgba(255, 255, 255, 0.5);
-          margin-bottom: 8px;
-          text-transform: uppercase;
-          letter-spacing: 0.8px;
-        }
-
-        .field-input {
-          width: 100%;
-          padding: 14px 16px;
-          background: rgba(255, 255, 255, 0.07);
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          border-radius: 12px;
-          color: #fff;
-          font-size: 0.95rem;
-          font-family: 'Inter', sans-serif;
-          outline: none;
-          transition: all 0.25s ease;
-        }
-
-        .field-input::placeholder {
-          color: rgba(255, 255, 255, 0.2);
-        }
-
-        .field-input:focus {
-          background: rgba(255, 255, 255, 0.1);
-          border-color: rgba(0, 180, 216, 0.6);
-          box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.15);
-        }
-
-        .error-box {
-          background: rgba(220, 53, 69, 0.15);
-          border: 1px solid rgba(220, 53, 69, 0.35);
-          border-radius: 10px;
-          padding: 12px 16px;
-          color: #ff8fa3;
-          font-size: 0.875rem;
-          text-align: center;
-          margin-bottom: 16px;
-          animation: shakeError 0.4s ease;
-        }
-
-        @keyframes shakeError {
-          0%, 100% { transform: translateX(0); }
-          20%, 60% { transform: translateX(-5px); }
-          40%, 80% { transform: translateX(5px); }
-        }
-
-        .remember-me-wrapper {
           display: flex;
           align-items: center;
-          justify-content: flex-start;
-          gap: 10px;
-          margin-top: 14px;
-          margin-bottom: 22px;
-          user-select: none;
-          cursor: pointer;
         }
 
-        .remember-me-checkbox {
-          width: 18px;
-          height: 18px;
-          border-radius: 5px;
-          border: 1.5px solid rgba(0, 180, 216, 0.4);
-          background: rgba(13, 27, 42, 0.6);
-          cursor: pointer;
-          accent-color: #00b4d8;
-        }
-
-        .remember-me-label {
-          color: rgba(255, 255, 255, 0.75);
-          font-size: 0.85rem;
-          font-weight: 500;
-          cursor: pointer;
-          transition: color 0.2s ease;
-        }
-
-        .remember-me-label:hover {
-          color: #fff;
-        }
-
-        .submit-btn {
+        .we-input {
           width: 100%;
-          margin-top: 24px;
-          padding: 15px;
-          background: linear-gradient(135deg, #00b4d8, #48c78e);
-          border: none;
-          border-radius: 12px;
-          color: #fff;
-          font-size: 1rem;
-          font-weight: 600;
-          font-family: 'Inter', sans-serif;
-          cursor: pointer;
-          transition: all 0.3s ease;
-          letter-spacing: 0.5px;
-          position: relative;
-          overflow: hidden;
+          height: 44px;
+          padding: 0 14px;
+          border-radius: 10px;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          background: #0a0f18;
+          color: #f8fafc;
+          font-size: 0.92rem;
+          font-family: inherit;
+          outline: none;
+          transition: border-color 0.15s ease, box-shadow 0.15s ease;
+          box-sizing: border-box;
         }
 
-        .submit-btn::before {
-          content: '';
+        .we-input.with-toggle {
+          padding-right: 42px;
+        }
+
+        .we-input::placeholder {
+          color: #475569;
+        }
+
+        .we-input:focus {
+          border-color: #2dd4bf;
+          box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.15);
+        }
+
+        .we-eye-btn {
           position: absolute;
-          top: 0; left: -100%;
-          width: 100%; height: 100%;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
-          transition: left 0.5s ease;
+          right: 10px;
+          background: none;
+          border: none;
+          color: #64748b;
+          cursor: pointer;
+          padding: 4px;
+          display: grid;
+          place-items: center;
         }
 
-        .submit-btn:hover::before {
-          left: 100%;
+        .we-eye-btn:hover {
+          color: #cbd5e1;
         }
 
-        .submit-btn:hover:not(:disabled) {
-          transform: translateY(-2px);
-          box-shadow: 0 8px 24px rgba(0, 180, 216, 0.35);
+        .we-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-top: -2px;
         }
 
-        .submit-btn:active:not(:disabled) {
-          transform: translateY(0px);
+        .we-remember {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 0.82rem;
+          color: #94a3b8;
+          cursor: pointer;
+          user-select: none;
         }
 
-        .submit-btn:disabled {
+        .we-remember input {
+          accent-color: #14b8a6;
+          width: 15px;
+          height: 15px;
+          cursor: pointer;
+        }
+
+        .we-submit {
+          height: 46px;
+          border: none;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #14b8a6 0%, #0ea5e9 100%);
+          color: #041315;
+          font-size: 0.94rem;
+          font-weight: 700;
+          font-family: inherit;
+          cursor: pointer;
+          margin-top: 4px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          transition: opacity 0.15s ease, transform 0.12s ease;
+        }
+
+        .we-submit:hover:not(:disabled) {
+          opacity: 0.94;
+          transform: translateY(-1px);
+        }
+
+        .we-submit:disabled {
           opacity: 0.6;
           cursor: not-allowed;
         }
 
-        .spinner {
-          display: inline-block;
+        .we-spinner {
           width: 16px;
           height: 16px;
-          border: 2px solid rgba(255,255,255,0.4);
-          border-top-color: #fff;
+          border: 2px solid rgba(4, 19, 21, 0.25);
+          border-top-color: #041315;
           border-radius: 50%;
-          animation: spin 0.7s linear infinite;
-          vertical-align: middle;
-          margin-right: 8px;
+          animation: weSpin 0.7s linear infinite;
         }
 
-        @keyframes spin {
+        @keyframes weSpin {
           to { transform: rotate(360deg); }
         }
 
-        .install-app-section {
-          margin-top: 20px;
-          width: 100%;
-        }
-
-        .install-app-btn {
-          width: 100%;
-          padding: 12px 16px;
-          background: rgba(0, 180, 216, 0.08);
-          border: 1px solid rgba(0, 180, 216, 0.25);
-          border-radius: 12px;
+        .we-footer {
+          margin-top: 22px;
+          padding-top: 16px;
+          border-top: 1px solid rgba(255, 255, 255, 0.06);
           display: flex;
           align-items: center;
-          gap: 12px;
+          justify-content: space-between;
+          font-size: 0.76rem;
+          color: #64748b;
+        }
+
+        .we-install-btn {
+          background: none;
+          border: none;
+          color: #2dd4bf;
+          font-size: 0.76rem;
+          font-weight: 600;
           cursor: pointer;
-          transition: all 0.3s ease;
-          text-align: left;
+          padding: 0;
+          font-family: inherit;
         }
 
-        .install-app-btn:hover {
-          background: rgba(0, 180, 216, 0.16);
-          border-color: rgba(0, 180, 216, 0.5);
-          transform: translateY(-2px);
-          box-shadow: 0 6px 20px rgba(0, 180, 216, 0.2);
+        .we-install-btn:hover {
+          text-decoration: underline;
         }
 
-        .install-icon-wrapper {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          background: rgba(0, 180, 216, 0.15);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 1.25rem;
-          flex-shrink: 0;
-        }
-
-        .install-btn-text {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-        }
-
-        .install-title {
-          color: #fff;
-          font-size: 0.85rem;
-          font-weight: 700;
-          font-family: 'Inter', sans-serif;
-        }
-
-        .install-subtitle {
-          color: rgba(255, 255, 255, 0.55);
-          font-size: 0.72rem;
-          font-family: 'Inter', sans-serif;
-          margin-top: 1px;
-        }
-
-        .install-badge {
-          background: rgba(72, 199, 142, 0.18);
-          color: #48c78e;
-          border: 1px solid rgba(72, 199, 142, 0.35);
-          padding: 3px 8px;
-          border-radius: 6px;
-          font-size: 0.68rem;
-          font-weight: 800;
-          letter-spacing: 0.5px;
-          text-transform: uppercase;
-        }
-
-        .footer-text {
-          margin-top: 24px;
-          text-align: center;
-          color: rgba(255,255,255,0.25);
-          font-size: 0.78rem;
-          letter-spacing: 0.3px;
+        @media (max-width: 440px) {
+          .we-card {
+            padding: 28px 22px 24px;
+          }
         }
       `}</style>
 
-      <div className="login-root">
-        <div className="orb-1" />
-        <div className="orb-2" />
+      <div className="we-login-root">
+        <div className="we-card">
+          <div className="we-brand">
+            <svg
+              className="we-logo-mark"
+              viewBox="0 0 48 48"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="we-mark-grad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#0f766e" />
+                  <stop offset="100%" stopColor="#0ea5e9" />
+                </linearGradient>
+              </defs>
+              <rect width="48" height="48" rx="13" fill="url(#we-mark-grad)" />
+              <path
+                d="M11.5 16L17.2 32.5L24 20.5L30.8 32.5L36.5 16"
+                stroke="#ffffff"
+                strokeWidth="3.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
 
-        <div className="login-card">
-          <div className="logo-section">
-            <img
-              className="logo-img"
-              src="/quest_english_logo.svg"
-              alt="Quest English – Plataforma de Inglês"
-            />
-            <span className="login-subtitle">Acesse sua conta</span>
+            <h1 className="we-brand-name">
+              Wise<span>English</span>
+            </h1>
+            <p className="we-brand-sub">Acesse sua conta para continuar seus estudos</p>
           </div>
 
-          <div className="divider" />
+          {error && <div className="we-error" role="alert">{error}</div>}
 
-          {error && <div className="error-box">{error}</div>}
-
-          <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <div className="field-wrapper">
-                <label className="field-label" htmlFor="email">E-mail</label>
+          <form className="we-form" onSubmit={handleSubmit}>
+            <div className="we-field">
+              <label className="we-label" htmlFor="we-email">E-mail ou usuário</label>
+              <div className="we-input-wrap">
                 <input
-                  id="email"
-                  className="field-input"
-                  type="email"
+                  id="we-email"
+                  className="we-input"
+                  type="text"
                   name="email"
-                  placeholder="seu@email.com"
+                  autoComplete="username"
+                  placeholder="voce@exemplo.com"
                   value={formData.email}
                   onChange={handleChange}
                   required
-                  autoComplete="email"
                 />
               </div>
+            </div>
 
-              <div className="field-wrapper">
-                <label className="field-label" htmlFor="password">Senha</label>
+            <div className="we-field">
+              <label className="we-label" htmlFor="we-password">Senha</label>
+              <div className="we-input-wrap">
                 <input
-                  id="password"
-                  className="field-input"
-                  type="password"
+                  id="we-password"
+                  className="we-input with-toggle"
+                  type={showPassword ? 'text' : 'password'}
                   name="password"
-                  placeholder="••••••••"
+                  autoComplete="current-password"
+                  placeholder="Digite sua senha"
                   value={formData.password}
                   onChange={handleChange}
                   required
-                  autoComplete="current-password"
                 />
+                <button
+                  type="button"
+                  className="we-eye-btn"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                >
+                  {showPassword ? (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
               </div>
             </div>
 
-            <div className="remember-me-wrapper" onClick={() => setRememberMe(!rememberMe)}>
-              <input
-                type="checkbox"
-                id="rememberMe"
-                className="remember-me-checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                onClick={(e) => e.stopPropagation()}
-              />
-              <label htmlFor="rememberMe" className="remember-me-label" onClick={(e) => e.stopPropagation()}>
-                Manter conectado neste dispositivo
+            <div className="we-row">
+              <label className="we-remember">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                />
+                <span>Lembrar meu e-mail</span>
               </label>
             </div>
 
-            <button type="submit" className="submit-btn" disabled={loading}>
-              {loading ? (
-                <>
-                  <span className="spinner" />
-                  Entrando...
-                </>
-              ) : (
-                'Entrar'
-              )}
+            <button className="we-submit" type="submit" disabled={loading}>
+              {loading && <span className="we-spinner" />}
+              <span>{loading ? 'Entrando...' : 'Entrar'}</span>
             </button>
           </form>
 
-          {/* Botão de Instalação do App */}
-          <div className="install-app-section">
-            <button
-              type="button"
-              className="install-app-btn"
-              onClick={() => setInstallModalOpen(true)}
-            >
-              <div className="install-icon-wrapper">
-                {isIOS ? '🍎' : isAndroid ? '🤖' : '📲'}
-              </div>
-              <div className="install-btn-text">
-                <span className="install-title">
-                  {isIOS
-                    ? 'Baixar no iPhone (iOS)'
-                    : isAndroid
-                    ? 'Baixar no Android'
-                    : 'Baixar a Plataforma no Celular'}
-                </span>
-                <span className="install-subtitle">
-                  {isIOS
-                    ? 'Veja como fixar na sua tela de início'
-                    : 'Instale o aplicativo oficial'}
-                </span>
-              </div>
-              <span className="install-badge">App</span>
-            </button>
+          <div className="we-footer">
+            <span>© 2026 WiseEnglish</span>
+            {(deferredPrompt || isIOS || isAndroid) && (
+              <button
+                type="button"
+                className="we-install-btn"
+                onClick={() => setInstallModalOpen(true)}
+              >
+                Instalar App
+              </button>
+            )}
           </div>
-
-          <p className="footer-text">Quest English © {new Date().getFullYear()} · Plataforma de Inglês</p>
         </div>
-
-        {/* Modal de Instalação com suporte para Android e iOS */}
-        <InstallAppModal
-          open={installModalOpen}
-          onClose={() => setInstallModalOpen(false)}
-          installPrompt={deferredPrompt}
-          onPromptInstall={handlePromptInstall}
-        />
       </div>
+
+      <InstallAppModal
+        open={installModalOpen}
+        onClose={() => setInstallModalOpen(false)}
+        deferredPrompt={deferredPrompt}
+        onPromptInstall={handlePromptInstall}
+        isIOS={isIOS}
+        isAndroid={isAndroid}
+      />
     </>
   );
 }

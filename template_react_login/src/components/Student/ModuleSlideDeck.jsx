@@ -1,0 +1,796 @@
+import { useState, useEffect, useRef } from 'react';
+import { Box, Button, Card, Typography, Chip, LinearProgress, IconButton, Tooltip } from '@mui/material';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
+import VolumeUpRoundedIcon from '@mui/icons-material/VolumeUpRounded';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import speechService from '../../utils/textToSpeech';
+import { MODULE_1_INFO, MODULE_1_SLIDES } from '../../data/module1ToBeData';
+
+// Ilustrações SVG criativas e leves para cada slide
+function SlideIllustration({ type }) {
+  switch (type) {
+    case 'hero-to-be':
+      return (
+        <svg viewBox="0 0 460 190" width="100%" height="175" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <defs>
+            <linearGradient id="bgGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.16" />
+            </linearGradient>
+            <linearGradient id="tealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#0f766e" />
+              <stop offset="100%" stopColor="#14b8a6" />
+            </linearGradient>
+          </defs>
+          <rect x="10" y="10" width="440" height="170" rx="22" fill="url(#bgGlow)" stroke="rgba(45,212,191,0.28)" />
+          {/* Personagem estilizado no centro */}
+          <circle cx="230" cy="76" r="24" fill="#1e293b" stroke="#2dd4bf" strokeWidth="2.5" />
+          <circle cx="222" cy="72" r="2.8" fill="#f8fafc" />
+          <circle cx="238" cy="72" r="2.8" fill="#f8fafc" />
+          <path d="M221 84 Q230 92 239 84" stroke="#2dd4bf" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+          <path d="M196 148 C196 118 264 118 264 148" fill="url(#tealGrad)" />
+          {/* Balão esquerdo: I AM */}
+          <rect x="34" y="34" width="128" height="44" rx="14" fill="#0f1722" stroke="#2dd4bf" strokeWidth="1.5" />
+          <text x="98" y="54" textAnchor="middle" fill="#2dd4bf" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">I AM</text>
+          <text x="98" y="69" textAnchor="middle" fill="#cbd5e1" fontSize="10.5" fontFamily="Inter, sans-serif">Eu sou / estou</text>
+          {/* Balão direito: YOU ARE */}
+          <rect x="298" y="34" width="128" height="44" rx="14" fill="#0f1722" stroke="#38bdf8" strokeWidth="1.5" />
+          <text x="362" y="54" textAnchor="middle" fill="#38bdf8" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">YOU ARE</text>
+          <text x="362" y="69" textAnchor="middle" fill="#cbd5e1" fontSize="10.5" fontFamily="Inter, sans-serif">Você é / está</text>
+          {/* Balão inferior esquerdo: HE / SHE IS */}
+          <rect x="44" y="112" width="124" height="42" rx="14" fill="#0f1722" stroke="#fbbf24" strokeWidth="1.5" />
+          <text x="106" y="131" textAnchor="middle" fill="#fbbf24" fontSize="12.5" fontWeight="800" fontFamily="Inter, sans-serif">HE / SHE IS</text>
+          <text x="106" y="145" textAnchor="middle" fill="#cbd5e1" fontSize="10" fontFamily="Inter, sans-serif">Ele / Ela é / está</text>
+          {/* Balão inferior direito: SER & ESTAR */}
+          <rect x="292" y="112" width="126" height="42" rx="14" fill="#0f1722" stroke="#a78bfa" strokeWidth="1.5" />
+          <text x="355" y="131" textAnchor="middle" fill="#c4b5fd" fontSize="12" fontWeight="800" fontFamily="Inter, sans-serif">2 EM 1</text>
+          <text x="355" y="145" textAnchor="middle" fill="#cbd5e1" fontSize="10" fontFamily="Inter, sans-serif">Ser + Estar</text>
+          {/* Linhas conectoras */}
+          <line x1="162" y1="62" x2="204" y2="74" stroke="#2dd4bf" strokeWidth="1.5" strokeDasharray="4 3" />
+          <line x1="298" y1="62" x2="256" y2="74" stroke="#38bdf8" strokeWidth="1.5" strokeDasharray="4 3" />
+        </svg>
+      );
+
+    case 'three-forms':
+      return (
+        <svg viewBox="0 0 460 120" width="100%" height="110" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="180" y="8" width="100" height="32" rx="10" fill="#14b8a6" />
+          <text x="230" y="29" textAnchor="middle" fill="#041214" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">TO BE</text>
+          <path d="M205 40 L90 70 M230 40 L230 70 M255 40 L370 70" stroke="rgba(255,255,255,0.28)" strokeWidth="2" />
+          <rect x="40" y="70" width="100" height="38" rx="12" fill="rgba(45,212,191,0.14)" stroke="#2dd4bf" strokeWidth="1.5" />
+          <text x="90" y="94" textAnchor="middle" fill="#2dd4bf" fontSize="15" fontWeight="800" fontFamily="Inter, sans-serif">AM</text>
+          <rect x="180" y="70" width="100" height="38" rx="12" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" strokeWidth="1.5" />
+          <text x="230" y="94" textAnchor="middle" fill="#38bdf8" fontSize="15" fontWeight="800" fontFamily="Inter, sans-serif">IS</text>
+          <rect x="320" y="70" width="100" height="38" rx="12" fill="rgba(251,191,36,0.14)" stroke="#fbbf24" strokeWidth="1.5" />
+          <text x="370" y="94" textAnchor="middle" fill="#fbbf24" fontSize="15" fontWeight="800" fontFamily="Inter, sans-serif">ARE</text>
+        </svg>
+      );
+
+    case 'affirmative-formula':
+      return (
+        <svg viewBox="0 0 460 88" width="100%" height="84" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="12" y="18" width="118" height="50" rx="12" fill="rgba(20,184,166,0.15)" stroke="#2dd4bf" />
+          <text x="71" y="48" textAnchor="middle" fill="#f8fafc" fontSize="13" fontWeight="700" fontFamily="Inter, sans-serif">SUJEITO</text>
+          <text x="150" y="49" textAnchor="middle" fill="#2dd4bf" fontSize="20" fontWeight="800">+</text>
+          <rect x="170" y="18" width="120" height="50" rx="12" fill="rgba(14,165,233,0.18)" stroke="#38bdf8" />
+          <text x="230" y="48" textAnchor="middle" fill="#38bdf8" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">AM / IS / ARE</text>
+          <text x="310" y="49" textAnchor="middle" fill="#2dd4bf" fontSize="20" fontWeight="800">+</text>
+          <rect x="330" y="18" width="118" height="50" rx="12" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.22)" />
+          <text x="389" y="48" textAnchor="middle" fill="#cbd5e1" fontSize="12" fontWeight="700" fontFamily="Inter, sans-serif">COMPLEMENTO</text>
+        </svg>
+      );
+
+    case 'negative-formula':
+      return (
+        <svg viewBox="0 0 460 88" width="100%" height="84" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="12" y="18" width="110" height="50" rx="12" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.2)" />
+          <text x="67" y="48" textAnchor="middle" fill="#f8fafc" fontSize="13" fontWeight="700" fontFamily="Inter, sans-serif">SUJEITO</text>
+          <text x="142" y="49" textAnchor="middle" fill="#94a3b8" fontSize="18" fontWeight="800">+</text>
+          <rect x="162" y="18" width="122" height="50" rx="12" fill="rgba(14,165,233,0.16)" stroke="#38bdf8" />
+          <text x="223" y="48" textAnchor="middle" fill="#38bdf8" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">AM / IS / ARE</text>
+          <text x="304" y="49" textAnchor="middle" fill="#f87171" fontSize="18" fontWeight="800">+</text>
+          <rect x="324" y="18" width="124" height="50" rx="12" fill="rgba(248,113,113,0.18)" stroke="#f87171" strokeWidth="1.8" />
+          <text x="386" y="48" textAnchor="middle" fill="#fca5a5" fontSize="15" fontWeight="900" fontFamily="Inter, sans-serif">NOT</text>
+        </svg>
+      );
+
+    case 'question-swap':
+      return (
+        <svg viewBox="0 0 460 118" width="100%" height="110" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="26" y="18" width="90" height="36" rx="10" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.2)" />
+          <text x="71" y="41" textAnchor="middle" fill="#f8fafc" fontSize="13" fontWeight="700" fontFamily="Inter, sans-serif">You</text>
+          <rect x="130" y="18" width="90" height="36" rx="10" fill="rgba(45,212,191,0.18)" stroke="#2dd4bf" />
+          <text x="175" y="41" textAnchor="middle" fill="#2dd4bf" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">are</text>
+          <text x="246" y="42" textAnchor="middle" fill="#fbbf24" fontSize="20" fontWeight="800">→</text>
+          <rect x="274" y="18" width="76" height="36" rx="10" fill="rgba(45,212,191,0.22)" stroke="#2dd4bf" strokeWidth="1.8" />
+          <text x="312" y="41" textAnchor="middle" fill="#2dd4bf" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">Are</text>
+          <rect x="362" y="18" width="76" height="36" rx="10" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.2)" />
+          <text x="400" y="41" textAnchor="middle" fill="#f8fafc" fontSize="13" fontWeight="700" fontFamily="Inter, sans-serif">you ...?</text>
+          {/* Arco de troca */}
+          <path d="M175 58 C175 94 71 94 71 58" fill="none" stroke="#fbbf24" strokeWidth="2" strokeDasharray="5 4" />
+          <text x="123" y="102" textAnchor="middle" fill="#fbbf24" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">INVERTE A POSIÇÃO</text>
+        </svg>
+      );
+
+    case 'real-travel':
+      return (
+        <svg viewBox="0 0 460 95" width="100%" height="90" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="14" y="10" width="432" height="75" rx="18" fill="rgba(14,165,233,0.1)" stroke="rgba(56,189,248,0.28)" />
+          {/* Avião minimalista */}
+          <path d="M62 52 L118 38 L104 52 L118 62 L62 52 Z" fill="#38bdf8" />
+          <path d="M135 50 Q230 22 330 50" fill="none" stroke="#2dd4bf" strokeWidth="2" strokeDasharray="5 5" />
+          <circle cx="350" cy="50" r="16" fill="rgba(45,212,191,0.18)" stroke="#2dd4bf" strokeWidth="1.5" />
+          <text x="350" y="54" textAnchor="middle" fill="#5eead4" fontSize="11" fontWeight="800" fontFamily="Inter, sans-serif">NYC</text>
+          <text x="230" y="74" textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="600" fontFamily="Inter, sans-serif">GATE 12 • ON TIME • HOTEL CHECK-IN</text>
+        </svg>
+      );
+
+    case 'summary-trophy':
+      return (
+        <svg viewBox="0 0 460 95" width="100%" height="90" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <circle cx="230" cy="48" r="34" fill="rgba(45,212,191,0.16)" stroke="#2dd4bf" strokeWidth="2" />
+          <path d="M216 48 L226 58 L246 38" fill="none" stroke="#2dd4bf" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'possessives-map':
+      return (
+        <svg viewBox="0 0 460 110" width="100%" height="104" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="14" y="16" width="98" height="76" rx="14" fill="rgba(45,212,191,0.12)" stroke="#2dd4bf" />
+          <text x="63" y="45" textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">I</text>
+          <text x="63" y="71" textAnchor="middle" fill="#2dd4bf" fontSize="15" fontWeight="800" fontFamily="Inter, sans-serif">MY</text>
+
+          <rect x="126" y="16" width="98" height="76" rx="14" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" />
+          <text x="175" y="45" textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">HE / SHE</text>
+          <text x="175" y="71" textAnchor="middle" fill="#38bdf8" fontSize="14" fontWeight="800" fontFamily="Inter, sans-serif">HIS / HER</text>
+
+          <rect x="238" y="16" width="98" height="76" rx="14" fill="rgba(167,139,250,0.12)" stroke="#a78bfa" />
+          <text x="287" y="45" textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">WE</text>
+          <text x="287" y="71" textAnchor="middle" fill="#c4b5fd" fontSize="15" fontWeight="800" fontFamily="Inter, sans-serif">OUR</text>
+
+          <rect x="350" y="16" width="96" height="76" rx="14" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" />
+          <text x="398" y="45" textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">THEY</text>
+          <text x="398" y="71" textAnchor="middle" fill="#fbbf24" fontSize="14" fontWeight="800" fontFamily="Inter, sans-serif">THEIR</text>
+        </svg>
+      );
+
+    case 'wh-formula':
+      return (
+        <svg viewBox="0 0 460 88" width="100%" height="84" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="12" y="18" width="122" height="50" rx="12" fill="rgba(251,191,36,0.16)" stroke="#fbbf24" />
+          <text x="73" y="48" textAnchor="middle" fill="#fbbf24" fontSize="12.5" fontWeight="800" fontFamily="Inter, sans-serif">WHAT / WHERE</text>
+          <text x="154" y="49" textAnchor="middle" fill="#94a3b8" fontSize="18" fontWeight="800">+</text>
+          <rect x="174" y="18" width="112" height="50" rx="12" fill="rgba(45,212,191,0.16)" stroke="#2dd4bf" />
+          <text x="230" y="48" textAnchor="middle" fill="#2dd4bf" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">AM / IS / ARE</text>
+          <text x="306" y="49" textAnchor="middle" fill="#94a3b8" fontSize="18" fontWeight="800">+</text>
+          <rect x="326" y="18" width="122" height="50" rx="12" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.22)" />
+          <text x="387" y="48" textAnchor="middle" fill="#f8fafc" fontSize="13" fontWeight="700" fontFamily="Inter, sans-serif">SUJEITO ... ?</text>
+        </svg>
+      );
+
+    case 'present-simple-formula':
+      return (
+        <svg viewBox="0 0 460 96" width="100%" height="92" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="12" y="14" width="112" height="50" rx="12" fill="rgba(20,184,166,0.14)" stroke="#2dd4bf" />
+          <text x="68" y="44" textAnchor="middle" fill="#f8fafc" fontSize="13" fontWeight="700" fontFamily="Inter, sans-serif">SUJEITO</text>
+          <text x="144" y="45" textAnchor="middle" fill="#2dd4bf" fontSize="20" fontWeight="800">+</text>
+          <rect x="164" y="14" width="132" height="50" rx="12" fill="rgba(14,165,233,0.18)" stroke="#38bdf8" />
+          <text x="230" y="37" textAnchor="middle" fill="#38bdf8" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">VERBO (+S)</text>
+          <text x="230" y="54" textAnchor="middle" fill="#94a3b8" fontSize="10" fontFamily="Inter, sans-serif">work / works</text>
+          <text x="316" y="45" textAnchor="middle" fill="#2dd4bf" fontSize="20" fontWeight="800">+</text>
+          <rect x="336" y="14" width="112" height="50" rx="12" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.22)" />
+          <text x="392" y="44" textAnchor="middle" fill="#cbd5e1" fontSize="12" fontWeight="700" fontFamily="Inter, sans-serif">ROTINA</text>
+          <text x="230" y="84" textAnchor="middle" fill="#94a3b8" fontSize="10.5" fontWeight="600" fontFamily="Inter, sans-serif">Sem "am / is / are" — direto no verbo de ação!</text>
+        </svg>
+      );
+
+    case 'do-does-aux':
+      return (
+        <svg viewBox="0 0 460 110" width="100%" height="104" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="20" y="14" width="195" height="82" rx="16" fill="rgba(45,212,191,0.12)" stroke="#2dd4bf" strokeWidth="1.5" />
+          <text x="117" y="44" textAnchor="middle" fill="#2dd4bf" fontSize="16" fontWeight="800" fontFamily="Inter, sans-serif">DO / DON'T</text>
+          <text x="117" y="70" textAnchor="middle" fill="#cbd5e1" fontSize="12" fontWeight="600" fontFamily="Inter, sans-serif">I • You • We • They</text>
+
+          <rect x="245" y="14" width="195" height="82" rx="16" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" strokeWidth="1.5" />
+          <text x="342" y="44" textAnchor="middle" fill="#38bdf8" fontSize="16" fontWeight="800" fontFamily="Inter, sans-serif">DOES / DOESN'T</text>
+          <text x="342" y="70" textAnchor="middle" fill="#cbd5e1" fontSize="12" fontWeight="600" fontFamily="Inter, sans-serif">He • She • It</text>
+        </svg>
+      );
+
+    case 'do-does-negative':
+      return (
+        <svg viewBox="0 0 460 88" width="100%" height="84" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="12" y="18" width="102" height="50" rx="12" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.2)" />
+          <text x="63" y="48" textAnchor="middle" fill="#f8fafc" fontSize="12.5" fontWeight="700" fontFamily="Inter, sans-serif">SUJEITO</text>
+          <text x="132" y="49" textAnchor="middle" fill="#94a3b8" fontSize="18" fontWeight="800">+</text>
+          <rect x="150" y="18" width="146" height="50" rx="12" fill="rgba(248,113,113,0.16)" stroke="#f87171" strokeWidth="1.6" />
+          <text x="223" y="48" textAnchor="middle" fill="#fca5a5" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">DON'T / DOESN'T</text>
+          <text x="314" y="49" textAnchor="middle" fill="#94a3b8" fontSize="18" fontWeight="800">+</text>
+          <rect x="332" y="18" width="116" height="50" rx="12" fill="rgba(45,212,191,0.14)" stroke="#2dd4bf" />
+          <text x="390" y="48" textAnchor="middle" fill="#5eead4" fontSize="12.5" fontWeight="700" fontFamily="Inter, sans-serif">VERBO BASE</text>
+        </svg>
+      );
+
+    case 'do-does-question':
+      return (
+        <svg viewBox="0 0 460 88" width="100%" height="84" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="12" y="18" width="118" height="50" rx="12" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" strokeWidth="1.6" />
+          <text x="71" y="48" textAnchor="middle" fill="#38bdf8" fontSize="13.5" fontWeight="800" fontFamily="Inter, sans-serif">DO / DOES</text>
+          <text x="150" y="49" textAnchor="middle" fill="#94a3b8" fontSize="18" fontWeight="800">+</text>
+          <rect x="170" y="18" width="110" height="50" rx="12" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.2)" />
+          <text x="225" y="48" textAnchor="middle" fill="#f8fafc" fontSize="13" fontWeight="700" fontFamily="Inter, sans-serif">SUJEITO</text>
+          <text x="300" y="49" textAnchor="middle" fill="#94a3b8" fontSize="18" fontWeight="800">+</text>
+          <rect x="320" y="18" width="128" height="50" rx="12" fill="rgba(45,212,191,0.14)" stroke="#2dd4bf" />
+          <text x="384" y="48" textAnchor="middle" fill="#5eead4" fontSize="12.5" fontWeight="700" fontFamily="Inter, sans-serif">VERBO BASE ?</text>
+        </svg>
+      );
+
+    case 'past-simple-timeline':
+      return (
+        <svg viewBox="0 0 460 92" width="100%" height="88" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <line x1="40" y1="48" x2="420" y2="48" stroke="rgba(255,255,255,0.22)" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="140" cy="48" r="12" fill="#a78bfa" />
+          <text x="140" y="24" textAnchor="middle" fill="#c4b5fd" fontSize="11.5" fontWeight="800" fontFamily="Inter, sans-serif">PASSADO (Concluído)</text>
+          <text x="140" y="76" textAnchor="middle" fill="#94a3b8" fontSize="10.5" fontFamily="Inter, sans-serif">yesterday • last week</text>
+          <circle cx="340" cy="48" r="8" fill="#14b8a6" />
+          <text x="340" y="24" textAnchor="middle" fill="#5eead4" fontSize="11.5" fontWeight="700" fontFamily="Inter, sans-serif">AGORA</text>
+        </svg>
+      );
+
+    case 'present-perfect-bridge':
+      return (
+        <svg viewBox="0 0 460 92" width="100%" height="88" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <line x1="40" y1="52" x2="420" y2="52" stroke="rgba(255,255,255,0.15)" strokeWidth="3" />
+          <line x1="120" y1="52" x2="340" y2="52" stroke="#8b5cf6" strokeWidth="6" strokeLinecap="round" />
+          <circle cx="120" cy="52" r="9" fill="#8b5cf6" />
+          <circle cx="340" cy="52" r="9" fill="#2dd4bf" />
+          <text x="120" y="28" textAnchor="middle" fill="#c4b5fd" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">PASSADO (since 2021)</text>
+          <text x="340" y="28" textAnchor="middle" fill="#5eead4" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">ATÉ AGORA</text>
+          <text x="230" y="78" textAnchor="middle" fill="#e2e8f0" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">have / has + past participle</text>
+        </svg>
+      );
+
+    case 'conditional-flow':
+      return (
+        <svg viewBox="0 0 460 88" width="100%" height="84" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="18" y="18" width="185" height="50" rx="12" fill="rgba(245,158,11,0.15)" stroke="#f59e0b" />
+          <text x="110" y="48" textAnchor="middle" fill="#fcd34d" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">IF + CONDIÇÃO</text>
+          <text x="230" y="49" textAnchor="middle" fill="#94a3b8" fontSize="20" fontWeight="800">→</text>
+          <rect x="257" y="18" width="185" height="50" rx="12" fill="rgba(45,212,191,0.15)" stroke="#2dd4bf" />
+          <text x="349" y="48" textAnchor="middle" fill="#5eead4" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">RESULTADO</text>
+        </svg>
+      );
+
+    case 'inversion-impact':
+      return (
+        <svg viewBox="0 0 460 88" width="100%" height="84" style={{ display: 'block', maxWidth: 460, margin: '0 auto' }}>
+          <rect x="12" y="18" width="128" height="50" rx="12" fill="rgba(236,72,153,0.16)" stroke="#ec4899" />
+          <text x="76" y="48" textAnchor="middle" fill="#f9a8d4" fontSize="12.5" fontWeight="800" fontFamily="Inter, sans-serif">NOT ONLY / RARELY</text>
+          <text x="158" y="49" textAnchor="middle" fill="#94a3b8" fontSize="18" fontWeight="800">+</text>
+          <rect x="176" y="18" width="104" height="50" rx="12" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" />
+          <text x="228" y="48" textAnchor="middle" fill="#7dd3fc" fontSize="13" fontWeight="800" fontFamily="Inter, sans-serif">AUXILIAR</text>
+          <text x="298" y="49" textAnchor="middle" fill="#94a3b8" fontSize="18" fontWeight="800">+</text>
+          <rect x="316" y="18" width="132" height="50" rx="12" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.22)" />
+          <text x="382" y="48" textAnchor="middle" fill="#f8fafc" fontSize="12.5" fontWeight="700" fontFamily="Inter, sans-serif">SUJEITO + VERBO</text>
+        </svg>
+      );
+
+    default:
+      return null;
+  }
+}
+
+export default function ModuleSlideDeck({
+  title = MODULE_1_INFO.title,
+  slides = MODULE_1_SLIDES,
+  onClose,
+  onFinishSlides,
+}) {
+  const [index, setIndex] = useState(0);
+  const touchStartX = useRef(0);
+  const slide = slides[index] || slides[0];
+  const total = slides.length;
+  const progress = Math.round(((index + 1) / total) * 100);
+  const isLast = index === total - 1;
+
+  useEffect(() => {
+    setIndex(0);
+  }, [title]);
+
+  const handleTouchStart = (e) => {
+    if (e.touches?.[0]) touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (!e.changedTouches?.[0]) return;
+    const diff = touchStartX.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 45) {
+      if (diff > 0 && index < total - 1) setIndex((i) => i + 1);
+      if (diff < 0 && index > 0) setIndex((i) => i - 1);
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'ArrowRight' && index < total - 1) setIndex((i) => i + 1);
+      if (e.key === 'ArrowLeft' && index > 0) setIndex((i) => i - 1);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [index, total]);
+
+  const speak = (text) => {
+    if (speechService?.speak) {
+      speechService.speak(text, 0.85);
+    }
+  };
+
+  return (
+    <Box sx={{ maxWidth: 820, mx: 'auto' }}>
+      {/* Barra superior do deck */}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, gap: 2 }}>
+        <Button
+          startIcon={<ArrowBackRoundedIcon />}
+          onClick={onClose}
+          sx={{ color: '#94a3b8', '&:hover': { color: '#f8fafc', bgcolor: 'rgba(255,255,255,0.04)' } }}
+        >
+          Voltar ao painel
+        </Button>
+        <Typography variant="caption" sx={{ color: '#94a3b8', fontWeight: 600 }}>
+          {title} • Slide {index + 1} de {total}
+        </Typography>
+        <IconButton size="small" onClick={onClose} sx={{ color: '#94a3b8' }}>
+          <CloseRoundedIcon fontSize="small" />
+        </IconButton>
+      </Box>
+
+      <LinearProgress
+        variant="determinate"
+        value={progress}
+        sx={{
+          height: 6,
+          borderRadius: 99,
+          mb: 2.5,
+          bgcolor: 'rgba(255,255,255,0.07)',
+          '& .MuiLinearProgress-bar': {
+            borderRadius: 99,
+            background: 'linear-gradient(90deg, #0f766e, #2dd4bf)',
+          },
+        }}
+      />
+
+      {/* Card do Slide */}
+      <Card
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        sx={{
+          p: { xs: 2.5, sm: 4 },
+          minHeight: 460,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          background: 'linear-gradient(160deg, rgba(15, 23, 34, 0.96) 0%, rgba(11, 20, 30, 0.96) 100%)',
+          border: '1px solid rgba(45, 212, 191, 0.2)',
+        }}
+      >
+        <Box>
+          <Chip
+            size="small"
+            label={`${index + 1}/${total} • ${slide.tag}`}
+            sx={{
+              mb: 1.5,
+              bgcolor: 'rgba(20, 184, 166, 0.14)',
+              color: '#5eead4',
+              border: '1px solid rgba(45, 212, 191, 0.25)',
+              fontWeight: 700,
+            }}
+          />
+
+          <Typography variant="h5" sx={{ fontWeight: 700, letterSpacing: '-0.02em', mb: 0.75 }}>
+            {slide.title}
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#94a3b8', mb: 3, lineHeight: 1.6 }}>
+            {slide.subtitle}
+          </Typography>
+
+          {/* Ilustração SVG */}
+          {slide.illustration && (
+            <Box sx={{ mb: 3 }}>
+              <SlideIllustration type={slide.illustration} />
+            </Box>
+          )}
+
+          {/* Slide 1: Highlights */}
+          {slide.highlights && (
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, mb: 2.5 }}>
+              {slide.highlights.map((h, i) => (
+                <Box
+                  key={i}
+                  sx={{
+                    p: 2,
+                    borderRadius: 2.5,
+                    bgcolor: 'rgba(8, 12, 18, 0.65)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                  }}
+                >
+                  <Typography variant="caption" sx={{ color: '#2dd4bf', fontWeight: 700 }}>
+                    {h.label}
+                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 0.5 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#f8fafc' }}>
+                      {h.example}
+                    </Typography>
+                    <Tooltip title="Ouvir pronúncia">
+                      <IconButton size="small" onClick={() => speak(h.example)} sx={{ color: '#5eead4' }}>
+                        <VolumeUpRoundedIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
+                  <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                    {h.translation}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {/* Slide 2: Groups AM / IS / ARE */}
+          {slide.groups && (
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 1.5, mb: 2.5 }}>
+              {slide.groups.map((g) => (
+                <Box
+                  key={g.verb}
+                  sx={{
+                    p: 2,
+                    borderRadius: 2.5,
+                    bgcolor: 'rgba(8, 12, 18, 0.65)',
+                    border: `1px solid ${g.color}44`,
+                  }}
+                >
+                  <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', color: g.color, mb: 0.75 }}>
+                    {g.verb}
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', mb: 1.25 }}>
+                    {g.subjects.map((s) => (
+                      <Chip key={s} size="small" label={s} sx={{ bgcolor: 'rgba(255,255,255,0.08)', color: '#f8fafc', fontWeight: 600 }} />
+                    ))}
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: '#e2e8f0' }}>
+                      {g.example}
+                    </Typography>
+                    <IconButton size="small" onClick={() => speak(g.example)} sx={{ color: g.color }}>
+                      <VolumeUpRoundedIcon fontSize="small" />
+                    </IconButton>
+                  </Box>
+                  <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                    {g.translation}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {/* Slides 3 e 5: Examples */}
+          {slide.examples && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mb: 2.5 }}>
+              {slide.examples.map((ex, i) => (
+                <Box
+                  key={i}
+                  sx={{
+                    px: 2,
+                    py: 1.25,
+                    borderRadius: 2,
+                    bgcolor: 'rgba(8, 12, 18, 0.6)',
+                    border: '1px solid rgba(255,255,255,0.07)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 1.5,
+                  }}
+                >
+                  <Box>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#f8fafc' }}>
+                      {ex.en}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                      {ex.pt}
+                    </Typography>
+                  </Box>
+                  <IconButton size="small" onClick={() => speak(ex.en)} sx={{ color: '#2dd4bf' }}>
+                    <VolumeUpRoundedIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {/* Slide 4: Contractions */}
+          {slide.pairs && (
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25, mb: 2.5 }}>
+              {slide.pairs.map((p) => (
+                <Box
+                  key={p.full}
+                  sx={{
+                    px: 2,
+                    py: 1.25,
+                    borderRadius: 2,
+                    bgcolor: 'rgba(8, 12, 18, 0.6)',
+                    border: '1px solid rgba(255,255,255,0.07)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <Box>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      <span style={{ color: '#94a3b8' }}>{p.full}</span> →{' '}
+                      <span style={{ color: '#2dd4bf' }}>{p.short}</span>
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#cbd5e1' }}>
+                      {p.sample}
+                    </Typography>
+                  </Box>
+                  <IconButton size="small" onClick={() => speak(p.sample)} sx={{ color: '#5eead4' }}>
+                    <VolumeUpRoundedIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {/* Slide 6: Question Swaps */}
+          {slide.swaps && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, mb: 2.5 }}>
+              {slide.swaps.map((sw, i) => (
+                <Box
+                  key={i}
+                  sx={{
+                    p: 2,
+                    borderRadius: 2.5,
+                    bgcolor: 'rgba(8, 12, 18, 0.65)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 1.5,
+                  }}
+                >
+                  <Box>
+                    <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                      {sw.statement} →
+                    </Typography>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#2dd4bf' }}>
+                      {sw.question}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#cbd5e1' }}>
+                      Respostas curtas: <strong>{sw.shortYes}</strong> / <strong>{sw.shortNo}</strong>
+                    </Typography>
+                  </Box>
+                  <IconButton size="small" onClick={() => speak(sw.question)} sx={{ color: '#5eead4' }}>
+                    <VolumeUpRoundedIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {/* Slide 7: Real-life Dialogue */}
+          {slide.dialogue && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mb: 2.5 }}>
+              {slide.dialogue.map((line, i) => (
+                <Box
+                  key={i}
+                  sx={{
+                    alignSelf: line.side === 'left' ? 'flex-start' : 'flex-end',
+                    maxWidth: '88%',
+                    p: 2,
+                    borderRadius: 3,
+                    bgcolor: line.side === 'left' ? 'rgba(20, 184, 166, 0.12)' : 'rgba(14, 165, 233, 0.12)',
+                    border: `1px solid ${line.side === 'left' ? 'rgba(45, 212, 191, 0.25)' : 'rgba(56, 189, 248, 0.25)'}`,
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
+                    <Typography variant="caption" sx={{ fontWeight: 700, color: line.side === 'left' ? '#5eead4' : '#7dd3fc' }}>
+                      {line.speaker}
+                    </Typography>
+                    <IconButton size="small" onClick={() => speak(line.en)} sx={{ color: '#cbd5e1', p: 0.25 }}>
+                      <VolumeUpRoundedIcon sx={{ fontSize: 16 }} />
+                    </IconButton>
+                  </Box>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#f8fafc', mt: 0.25 }}>
+                    {line.en}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                    {line.pt}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {/* Slide 8: Travel Scenarios */}
+          {slide.scenarios && (
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, mb: 2.5 }}>
+              {slide.scenarios.map((sc, i) => (
+                <Box
+                  key={i}
+                  sx={{
+                    p: 2,
+                    borderRadius: 2.5,
+                    bgcolor: 'rgba(8, 12, 18, 0.65)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                  }}
+                >
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Chip size="small" label={sc.place} sx={{ height: 22, bgcolor: 'rgba(56,189,248,0.14)', color: '#7dd3fc', fontWeight: 700 }} />
+                    <IconButton size="small" onClick={() => speak(sc.en)} sx={{ color: '#5eead4' }}>
+                      <VolumeUpRoundedIcon fontSize="small" />
+                    </IconButton>
+                  </Box>
+                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#f8fafc', mt: 1 }}>
+                    {sc.en}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                    {sc.pt}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {/* Slide 9: Common Traps */}
+          {slide.traps && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, mb: 2.5 }}>
+              {slide.traps.map((t, i) => (
+                <Box
+                  key={i}
+                  sx={{
+                    p: 1.75,
+                    borderRadius: 2.5,
+                    bgcolor: 'rgba(8, 12, 18, 0.65)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 1,
+                  }}
+                >
+                  <Box>
+                    <Typography variant="body2" sx={{ color: '#fca5a5', textDecoration: 'line-through' }}>
+                      ✗ {t.wrong}
+                    </Typography>
+                    <Typography variant="body2" sx={{ color: '#4ade80', fontWeight: 700 }}>
+                      ✓ {t.right}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                      {t.why}
+                    </Typography>
+                  </Box>
+                  <IconButton size="small" onClick={() => speak(t.right)} sx={{ color: '#4ade80' }}>
+                    <VolumeUpRoundedIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {/* Slide 10: Summary Table */}
+          {slide.summaryRows && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, mb: 2.5 }}>
+              {slide.summaryRows.map((row) => (
+                <Box
+                  key={row.type}
+                  sx={{
+                    p: 2,
+                    borderRadius: 2.5,
+                    bgcolor: 'rgba(8, 12, 18, 0.65)',
+                    border: '1px solid rgba(45, 212, 191, 0.2)',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 1,
+                  }}
+                >
+                  <Box>
+                    <Typography variant="caption" sx={{ color: '#2dd4bf', fontWeight: 700 }}>
+                      {row.type}
+                    </Typography>
+                    <Typography variant="body2" sx={{ color: '#cbd5e1' }}>
+                      {row.rule}
+                    </Typography>
+                  </Box>
+                  <Chip label={row.example} sx={{ bgcolor: 'rgba(20,184,166,0.16)', color: '#f8fafc', fontWeight: 700 }} />
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {/* Dica do slide */}
+          {slide.tip && (
+            <Box
+              sx={{
+                p: 1.75,
+                borderRadius: 2.5,
+                bgcolor: 'rgba(20, 184, 166, 0.08)',
+                border: '1px solid rgba(45, 212, 191, 0.22)',
+              }}
+            >
+              <Typography variant="caption" sx={{ color: '#99f6e4', lineHeight: 1.5, display: 'block' }}>
+                💡 {slide.tip}
+              </Typography>
+            </Box>
+          )}
+        </Box>
+
+        {/* Controles inferiores */}
+        <Box sx={{ mt: 4, pt: 2.5, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+          {/* Pontinhos de navegação */}
+          <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.75, mb: 2.5 }}>
+            {slides.map((s, idx) => (
+              <Box
+                key={s.id}
+                onClick={() => setIndex(idx)}
+                sx={{
+                  width: idx === index ? 24 : 8,
+                  height: 8,
+                  borderRadius: 99,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                  bgcolor: idx === index ? '#14b8a6' : idx < index ? 'rgba(45, 212, 191, 0.45)' : 'rgba(255,255,255,0.15)',
+                }}
+              />
+            ))}
+          </Box>
+
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
+            <Button
+              variant="outlined"
+              startIcon={<ArrowBackRoundedIcon />}
+              disabled={index === 0}
+              onClick={() => setIndex((i) => Math.max(0, i - 1))}
+              sx={{ borderColor: 'rgba(255,255,255,0.14)', color: '#cbd5e1' }}
+            >
+              Anterior
+            </Button>
+
+            {isLast ? (
+              <Button
+                variant="contained"
+                endIcon={<CheckCircleRoundedIcon />}
+                onClick={onFinishSlides}
+                sx={{
+                  px: 3,
+                  background: 'linear-gradient(135deg, #0f766e, #14b8a6)',
+                  color: '#ffffff',
+                  '&:hover': { background: 'linear-gradient(135deg, #115e59, #0d9488)' },
+                }}
+              >
+                Ir para as atividades
+              </Button>
+            ) : (
+              <Button
+                variant="contained"
+                endIcon={<ArrowForwardRoundedIcon />}
+                onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
+                sx={{
+                  px: 3,
+                  background: 'linear-gradient(135deg, #0f766e, #14b8a6)',
+                  color: '#ffffff',
+                  '&:hover': { background: 'linear-gradient(135deg, #115e59, #0d9488)' },
+                }}
+              >
+                Próximo slide
+              </Button>
+            )}
+          </Box>
+        </Box>
+      </Card>
+    </Box>
+  );
+}

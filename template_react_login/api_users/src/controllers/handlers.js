@@ -1,119 +1,138 @@
-import { prisma } from '../database/index.js';
-import bcryptjs from 'bcryptjs';
+import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import {
+  executeOracleSql,
+  col,
+  mapUserRow,
+  mapPlanRow,
+  mapExerciseRow,
+  mapEnrollmentRow,
+  mapStudentExerciseRow,
+  mapAttendanceRow,
+  safeJsonStringify,
+} from '../database/index.js';
 
-const assignAllExercisesToUser = async (userId) => {
-  try {
-    const exercises = await prisma.exercise.findMany({
-      select: { id: true }
-    });
-    
-    if (exercises.length === 0) return;
+const nowIso = () => new Date().toISOString();
 
-    const data = exercises.map(ex => ({
-      userId: userId,
-      exerciseId: ex.id,
-      status: 'assigned'
-    }));
-
-    await prisma.student_exercise.createMany({
-      data,
-      skipDuplicates: true
-    });
-    console.log(`Auto-assigned ${exercises.length} exercises to user ID ${userId}`);
-  } catch (error) {
-    console.error(`Error auto-assigning exercises to user ID ${userId}:`, error);
+function handleError(res, err, fallbackMsg = 'Erro interno no servidor') {
+  console.error('[api_users]', err?.message || err);
+  if (err?.oracleErrorCode === 1 || /ORA-00001/i.test(err?.message || '')) {
+    return res.status(409).json({ error: 'Registro duplicado no banco de dados.' });
   }
-};
+  return res.status(500).json({ error: err?.message || fallbackMsg });
+}
+
+async function assignAllExercisesToUser(userId) {
+  const exRows = await executeOracleSql('SELECT ID FROM ENG_EXERCISES');
+  const ts = nowIso();
+  for (const r of exRows) {
+    const exId = Number(col(r, 'ID'));
+    try {
+      await executeOracleSql(
+        `INSERT INTO ENG_STUDENT_EXERCISES (USER_ID, EXERCISE_ID, STATUS, CREATED_AT, UPDATED_AT)
+         VALUES (:userId, :exerciseId, 'assigned', :ts, :ts)`,
+        { userId: Number(userId), exerciseId: exId, ts }
+      );
+    } catch (e) {
+      if (e?.oracleErrorCode !== 1 && !/ORA-00001/i.test(e?.message || '')) throw e;
+    }
+  }
+}
+
+// =============================================================================
+// 1. AUTH & USERS (Usuário simples sem foto/avatar)
+// =============================================================================
 
 export const signUp = async (req, res) => {
-  const { email, password, username, age, name, role } = req.body;
-
-  if (!email || !password || !username || !name) {
-    return res.status(400).json({ error: 'Email, password, username, and name are required' });
-  }
-
   try {
-    const check = await checkUserExists(email, username);
-    if (check) return res.status(403).json({ error: 'User already exists' });
+    const { email, password, username, age, name, role } = req.body || {};
+    if (!email || !password) {
+      return res.status(400).json({ error: 'E-mail e senha são obrigatórios.' });
+    }
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanUsername = String(username || cleanEmail.split('@')[0]).trim().slice(0, 60);
 
-    const hashedPassword = await bcryptjs.hash(password, 10);
+    const existing = await executeOracleSql(
+      'SELECT ID FROM ENG_USERS WHERE LOWER(EMAIL) = :email OR LOWER(USERNAME) = :username',
+      { email: cleanEmail, username: cleanUsername.toLowerCase() }
+    );
+    if (existing.length > 0) {
+      return res.status(409).json({ error: 'E-mail ou nome de usuário já cadastrado.' });
+    }
 
-    const user = await prisma.user.create({
-      data: {
-        email,
+    const hashedPassword = await bcrypt.hash(String(password), 10);
+    const ts = nowIso();
+    const userRole = role === 'admin' ? 'admin' : 'student';
+
+    await executeOracleSql(
+      `INSERT INTO ENG_USERS (EMAIL, PASSWORD, NAME, AGE, USERNAME, ROLE, COINS, STREAK, CREATED_AT, UPDATED_AT)
+       VALUES (:email, :password, :name, :age, :username, :role, 0, 0, :ts, :ts)`,
+      {
+        email: cleanEmail,
         password: hashedPassword,
-        name,
-        age,
-        username,
-        role: role || 'student'
+        name: name ? String(name).trim() : cleanUsername,
+        age: age != null ? String(age) : null,
+        username: cleanUsername,
+        role: userRole,
+        ts,
       }
-    });
+    );
 
-    await assignAllExercisesToUser(user.id);
+    const createdRows = await executeOracleSql(
+      'SELECT * FROM ENG_USERS WHERE LOWER(EMAIL) = :email',
+      { email: cleanEmail }
+    );
+    const user = mapUserRow(createdRows[0]);
+
+    if (user && user.role === 'student') {
+      await assignAllExercisesToUser(user.id).catch(() => {});
+    }
 
     return res.status(201).json({
-      message: 'User signed up successfully',
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        username: user.username,
-        role: user.role
-      }
+      message: 'Usuário criado com sucesso!',
+      user: { id: user.id, name: user.name, email: user.email, username: user.username, role: user.role },
     });
-  } catch (error) {
-    console.error('Error signing up:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+  } catch (err) {
+    return handleError(res, err, 'Erro ao cadastrar usuário');
   }
 };
 
 export const signIn = async (req, res) => {
-  const { email, username, password } = req.body;
-
-  if ((!email && !username) || !password) {
-    return res.status(400).json({ error: 'Email/username and password are required' });
-  }
-
   try {
-    console.log('🔍 SignIn attempt with:', { email, username, password: '***' });
-
-    const user = await prisma.user.findUnique({
-      where: email ? { email } : { username }
-    });
-
-    console.log('👤 User found:', user ? `${user.email} (${user.role})` : 'NOT FOUND');
-
-    if (!user) {
-      console.log('❌ User not found');
-      return res.status(401).json({ error: 'Invalid email or password' });
+    const { email, username, password } = req.body || {};
+    if ((!email && !username) || !password) {
+      return res.status(400).json({ error: 'Informe e-mail/usuário e senha.' });
     }
 
-    console.log('🔐 Comparing password...');
-    const isPasswordValid = await bcryptjs.compare(password, user.password);
-    console.log('✓ Password valid:', isPasswordValid);
-
-    if (!isPasswordValid) {
-      console.log('❌ Password mismatch');
-      return res.status(401).json({ error: 'Invalid email or password' });
+    const identifier = String(email || username).trim().toLowerCase();
+    const rows = await executeOracleSql(
+      'SELECT * FROM ENG_USERS WHERE LOWER(EMAIL) = :id OR LOWER(USERNAME) = :id',
+      { id: identifier }
+    );
+    if (!rows.length) {
+      return res.status(401).json({ error: 'Credenciais inválidas.' });
     }
 
-    console.log('✅ Auth successful, generating token');
+    const user = mapUserRow(rows[0]);
+    const valid = await bcrypt.compare(String(password), user.password || '');
+    if (!valid) {
+      return res.status(401).json({ error: 'Credenciais inválidas.' });
+    }
+
     const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role },
+      { id: user.id, email: user.email, role: user.role, name: user.name },
       process.env.JWT_SECRET || 'supersecret123',
-      { expiresIn: '7d' }
+      { expiresIn: '24h' }
     );
 
-    // Save active token to database to prevent multiple concurrent logins
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { activeToken: token }
-    });
+    const ts = nowIso();
+    await executeOracleSql(
+      'UPDATE ENG_USERS SET ACTIVE_TOKEN = :token, LAST_LOGIN = :ts, UPDATED_AT = :ts WHERE ID = :id',
+      { token, ts, id: user.id }
+    );
 
-    console.log('✅ Login successful for user:', user.email);
-    return res.status(200).json({
-      message: 'Login successful',
+    return res.json({
+      message: 'Login realizado com sucesso!',
       token,
       user: {
         id: user.id,
@@ -121,887 +140,772 @@ export const signIn = async (req, res) => {
         email: user.email,
         username: user.username,
         role: user.role,
-        avatar: user.avatar
-      }
+        avatar: null,
+      },
     });
-  } catch (error) {
-    console.error('Error signing in:', error);
-    return res.status(500).json({ error: 'Internal Server Error', details: error.message });
-  }
-};
-
-export const updateUser = async (req, res) => {
-  const { id } = req.params;
-  const { name, email, password, age, username, coins, streak, avatar } = req.body;
-
-  try {
-    const data = {};
-    if (name) data.name = name;
-    if (email) data.email = email;
-    if (age) data.age = age;
-    if (username) data.username = username;
-    if (coins !== undefined) data.coins = parseInt(coins);
-    if (streak !== undefined) data.streak = parseInt(streak);
-    if (avatar !== undefined) data.avatar = avatar;
-
-    if (password) {
-      const bcryptjs = (await import('bcryptjs')).default;
-      data.password = await bcryptjs.hash(password, 10);
-    }
-
-    const user = await prisma.user.update({
-      where: { id: parseInt(id) },
-      data
-    });
-
-    return res.status(200).json({
-      message: 'User updated successfully',
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        username: user.username,
-        coins: user.coins,
-        streak: user.streak,
-        avatar: user.avatar
-      }
-    });
-  } catch (error) {
-    console.error('Error updating user:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
-  }
-};
-
-export const deleteUser = async (req, res) => {
-  const { id } = req.params;
-
-  try {
-    await prisma.user.delete({
-      where: { id: parseInt(id) }
-    });
-
-    return res.status(200).json({ message: 'User deleted successfully' });
-  } catch (error) {
-    console.error('Error deleting user:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+  } catch (err) {
+    return handleError(res, err, 'Erro ao realizar login');
   }
 };
 
 export const getAllUsers = async (req, res) => {
   try {
-    const users = await prisma.user.findMany({
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        username: true,
-        role: true,
-        coins: true,
-        streak: true,
-        lastLogin: true,
-        lastActivity: true,
-        createdAt: true
-      }
+    const rows = await executeOracleSql(
+      'SELECT ID, EMAIL, NAME, AGE, USERNAME, ROLE, COINS, STREAK, LAST_LOGIN, LAST_ACTIVITY, CREATED_AT FROM ENG_USERS ORDER BY ID ASC'
+    );
+    const users = rows.map((r) => {
+      const u = mapUserRow(r);
+      delete u.password;
+      delete u.activeToken;
+      return u;
     });
-    return res.status(200).json(users);
-  } catch (error) {
-    console.error('Error fetching users:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    return res.json(users);
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const getStudentRanking = async (req, res) => {
   try {
-    const students = await prisma.user.findMany({
-      where: {
-        role: 'student'
-      },
-      select: {
-        id: true,
-        name: true,
-        username: true,
-        coins: true,
-        streak: true,
-        avatar: true
-      },
-      orderBy: [
-        { coins: 'desc' },
-        { streak: 'desc' }
-      ]
-    });
-    return res.status(200).json(students);
-  } catch (error) {
-    console.error('Error fetching student ranking:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const rows = await executeOracleSql(
+      `SELECT ID, NAME, USERNAME, COINS, STREAK
+       FROM ENG_USERS
+       WHERE ROLE = 'student'
+       ORDER BY COINS DESC, STREAK DESC, ID ASC`
+    );
+    return res.json(
+      rows.map((r) => ({
+        id: Number(col(r, 'ID')),
+        name: col(r, 'NAME') ?? '',
+        username: col(r, 'USERNAME') ?? 'S/N',
+        coins: Number(col(r, 'COINS') ?? 0),
+        streak: Number(col(r, 'STREAK') ?? 0),
+        avatar: null,
+      }))
+    );
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
-
 export const getUserById = async (req, res) => {
-  const { id } = req.params;
-
   try {
-    const user = await prisma.user.findUnique({
-      where: { id: parseInt(id) }
-    });
+    const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId)) return res.status(400).json({ error: 'ID inválido.' });
 
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
+    const rows = await executeOracleSql('SELECT * FROM ENG_USERS WHERE ID = :id', { id: targetId });
+    if (!rows.length) return res.status(404).json({ error: 'Usuário não encontrado.' });
 
-    const now = new Date();
-    let updatedCoins = user.coins;
-    let newStreak = user.streak;
+    const user = mapUserRow(rows[0]);
+    let { coins, streak } = user;
     let message = null;
+    const now = new Date();
 
-    // Check if streak is broken (last activity was more than 1 day ago)
     if (user.lastActivity) {
-      const oneDayMs = 24 * 60 * 60 * 1000;
-      const diffMs = now.setHours(0,0,0,0) - new Date(user.lastActivity).setHours(0,0,0,0);
-      if (diffMs > oneDayMs && newStreak > 0) {
-        newStreak = 0; // Reset streak if they missed a day
+      const diffDays = Math.floor((now.getTime() - new Date(user.lastActivity).getTime()) / 86400000);
+      if (diffDays > 1 && streak > 0) {
+        streak = 0;
+      }
+      if (diffDays >= 7 && coins > 0) {
+        const weeks = Math.floor(diffDays / 7);
+        const penalty = Math.min(coins, weeks);
+        coins -= penalty;
+        message = `Você ficou ${diffDays} dias sem praticar (-${penalty} moeda(s)).`;
       }
     }
 
-    // Check if they stayed a week (7+ days) without logging in
-    if (user.lastLogin) {
-      const lastLoginTime = new Date(user.lastLogin).getTime();
-      const timeDiff = now.getTime() - lastLoginTime;
-      const daysDiff = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
-      
-      if (daysDiff >= 7) {
-        const weeksMissed = Math.floor(daysDiff / 7);
-        const coinsToDeduct = weeksMissed; // 1 coin per week
-        updatedCoins = Math.max(0, updatedCoins - coinsToDeduct);
-        message = `Você ficou ${daysDiff} dias sem entrar e perdeu ${coinsToDeduct} ${coinsToDeduct === 1 ? 'moeda' : 'moedas'}! 😢`;
-        
-        // Update user coins and lastLogin
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            coins: updatedCoins,
-            lastLogin: now,
-            streak: newStreak
-          }
-        });
-      } else {
-        // Just update lastLogin if it's a new day
-        const lastLoginStr = user.lastLogin.toISOString().split('T')[0];
-        const todayStr = now.toISOString().split('T')[0];
-        if (lastLoginStr !== todayStr) {
-          await prisma.user.update({
-            where: { id: user.id },
-            data: {
-              lastLogin: now,
-              streak: newStreak
-            }
-          });
-        }
-      }
-    } else {
-      // First login ever
-      await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          lastLogin: now,
-          streak: newStreak
-        }
-      });
-    }
+    const ts = now.toISOString();
+    await executeOracleSql(
+      'UPDATE ENG_USERS SET COINS = :coins, STREAK = :streak, LAST_LOGIN = :ts, UPDATED_AT = :ts WHERE ID = :id',
+      { coins, streak, ts, id: targetId }
+    );
 
-    return res.status(200).json({
+    return res.json({
       id: user.id,
       email: user.email,
       name: user.name,
+      age: user.age,
       username: user.username,
       role: user.role,
-      coins: updatedCoins,
-      streak: newStreak,
-      avatar: user.avatar,
-      lastLogin: now,
+      coins,
+      streak,
+      avatar: null,
+      lastLogin: ts,
       lastActivity: user.lastActivity,
       createdAt: user.createdAt,
-      message // Return alert message if any coins were lost!
+      message,
     });
-
-  } catch (error) {
-    console.error('Error fetching user:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const createUser = async (req, res) => {
-  const { name, email, password, role } = req.body;
-
-  if (!name || !email || !password) {
-    return res.status(400).json({ error: 'Name, email, and password are required' });
-  }
-
   try {
-    const bcryptjs = (await import('bcryptjs')).default;
-    const hashedPassword = await bcryptjs.hash(password, 10);
+    const { name, email, password, role } = req.body || {};
+    if (!email || !password) return res.status(400).json({ error: 'E-mail e senha são obrigatórios.' });
 
-    const user = await prisma.user.create({
-      data: {
-        email,
+    const cleanEmail = String(email).trim().toLowerCase();
+    const baseUser = cleanEmail.split('@')[0].slice(0, 48);
+    const username = `${baseUser}_${Date.now().toString().slice(-4)}`;
+    const hashedPassword = await bcrypt.hash(String(password), 10);
+    const ts = nowIso();
+    const userRole = role === 'admin' ? 'admin' : 'student';
+
+    await executeOracleSql(
+      `INSERT INTO ENG_USERS (EMAIL, PASSWORD, NAME, USERNAME, ROLE, COINS, STREAK, CREATED_AT, UPDATED_AT)
+       VALUES (:email, :password, :name, :username, :role, 0, 0, :ts, :ts)`,
+      {
+        email: cleanEmail,
         password: hashedPassword,
-        name,
-        username: email.split('@')[0],
-        role: role || 'student'
+        name: name ? String(name).trim() : baseUser,
+        username,
+        role: userRole,
+        ts,
       }
-    });
+    );
 
-    await assignAllExercisesToUser(user.id);
+    const rows = await executeOracleSql('SELECT * FROM ENG_USERS WHERE LOWER(EMAIL) = :email', { email: cleanEmail });
+    const user = mapUserRow(rows[0]);
+    if (user && user.role === 'student') {
+      await assignAllExercisesToUser(user.id).catch(() => {});
+    }
 
     return res.status(201).json({
-      message: 'User created successfully',
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        username: user.username,
-        role: user.role
-      }
+      message: 'Usuário criado com sucesso!',
+      user: { id: user.id, name: user.name, email: user.email, username: user.username, role: user.role },
     });
-  } catch (error) {
-    console.error('Error creating user:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
-// Plans
+export const updateUser = async (req, res) => {
+  try {
+    const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId)) return res.status(400).json({ error: 'ID inválido.' });
+
+    // Segurança: apenas admin ou o próprio usuário
+    if (req.user?.role !== 'admin' && Number(req.user?.id) !== targetId) {
+      return res.status(403).json({ error: 'Sem permissão para alterar este usuário.' });
+    }
+
+    const { name, email, password, age, username, coins, streak, lastActivity } = req.body || {};
+    const sets = [];
+    const binds = { id: targetId, updatedAt: nowIso() };
+
+    if (name !== undefined) { sets.push('NAME = :name'); binds.name = String(name).trim(); }
+    if (email !== undefined && req.user?.role === 'admin') {
+      sets.push('EMAIL = :email');
+      binds.email = String(email).trim().toLowerCase();
+    }
+    if (age !== undefined) { sets.push('AGE = :age'); binds.age = age != null ? String(age) : null; }
+    if (username !== undefined) { sets.push('USERNAME = :username'); binds.username = String(username).trim().slice(0, 60); }
+    if (coins !== undefined && Number.isFinite(Number(coins))) { sets.push('COINS = :coins'); binds.coins = Number(coins); }
+    if (streak !== undefined && Number.isFinite(Number(streak))) { sets.push('STREAK = :streak'); binds.streak = Number(streak); }
+    if (lastActivity !== undefined) { sets.push('LAST_ACTIVITY = :lastActivity'); binds.lastActivity = lastActivity ? String(lastActivity) : null; }
+    if (password) {
+      sets.push('PASSWORD = :password');
+      binds.password = await bcrypt.hash(String(password), 10);
+    }
+
+    // avatar é intencionalmente ignorado (usuário simples sem foto)
+    sets.push('UPDATED_AT = :updatedAt');
+
+    await executeOracleSql(`UPDATE ENG_USERS SET ${sets.join(', ')} WHERE ID = :id`, binds);
+
+    const rows = await executeOracleSql('SELECT * FROM ENG_USERS WHERE ID = :id', { id: targetId });
+    if (!rows.length) return res.status(404).json({ error: 'Usuário não encontrado.' });
+    const u = mapUserRow(rows[0]);
+
+    return res.json({
+      message: 'Usuário atualizado com sucesso!',
+      user: {
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        username: u.username,
+        coins: u.coins,
+        streak: u.streak,
+        avatar: null,
+      },
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+};
+
+export const deleteUser = async (req, res) => {
+  try {
+    const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId)) return res.status(400).json({ error: 'ID inválido.' });
+    await executeOracleSql('DELETE FROM ENG_USERS WHERE ID = :id', { id: targetId });
+    return res.json({ message: 'User deleted successfully' });
+  } catch (err) {
+    return handleError(res, err);
+  }
+};
+
+// =============================================================================
+// 2. PLANS
+// =============================================================================
+
 export const getAllPlans = async (req, res) => {
   try {
-    const plans = await prisma.plan.findMany();
-    return res.status(200).json(plans);
-  } catch (error) {
-    console.error('Error fetching plans:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const rows = await executeOracleSql('SELECT * FROM ENG_PLANS ORDER BY ID ASC');
+    return res.json(rows.map(mapPlanRow));
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const createPlan = async (req, res) => {
-  const { name, description, level, price, hours } = req.body;
-
-  if (!name || !level || !price) {
-    return res.status(400).json({ error: 'Name, level, and price are required' });
-  }
-
   try {
-    const plan = await prisma.plan.create({
-      data: { name, description, level, price: parseFloat(price), hours: hours ? parseInt(hours) : null }
-    });
+    const { name, description, level, price, hours } = req.body || {};
+    if (!name || !level) return res.status(400).json({ error: 'Nome e nível do plano são obrigatórios.' });
 
-    return res.status(201).json({
-      message: 'Plan created successfully',
-      plan
-    });
-  } catch (error) {
-    console.error('Error creating plan:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const ts = nowIso();
+    await executeOracleSql(
+      `INSERT INTO ENG_PLANS (NAME, DESCRIPTION, LEVEL_NAME, PRICE, HOURS, CREATED_AT, UPDATED_AT)
+       VALUES (:name, :description, :levelName, :price, :hours, :ts, :ts)`,
+      {
+        name: String(name).trim(),
+        description: description ? String(description) : null,
+        levelName: String(level).trim(),
+        price: Number(price ?? 0),
+        hours: hours != null ? Number(hours) : null,
+        ts,
+      }
+    );
+
+    const rows = await executeOracleSql('SELECT * FROM ENG_PLANS ORDER BY ID DESC FETCH FIRST 1 ROWS ONLY');
+    return res.status(201).json({ message: 'Plano criado!', plan: mapPlanRow(rows[0]) });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const updatePlan = async (req, res) => {
-  const { id } = req.params;
-  const { name, description, level, price, hours } = req.body;
-
   try {
-    const data = {};
-    if (name) data.name = name;
-    if (description) data.description = description;
-    if (level) data.level = level;
-    if (price) data.price = parseFloat(price);
-    if (hours) data.hours = parseInt(hours);
+    const id = Number(req.params.id);
+    const { name, description, level, price, hours } = req.body || {};
+    const sets = ['UPDATED_AT = :ts'];
+    const binds = { id, ts: nowIso() };
+    if (name !== undefined) { sets.push('NAME = :name'); binds.name = String(name).trim(); }
+    if (description !== undefined) { sets.push('DESCRIPTION = :description'); binds.description = description; }
+    if (level !== undefined) { sets.push('LEVEL_NAME = :levelName'); binds.levelName = String(level).trim(); }
+    if (price !== undefined) { sets.push('PRICE = :price'); binds.price = Number(price); }
+    if (hours !== undefined) { sets.push('HOURS = :hours'); binds.hours = hours != null ? Number(hours) : null; }
 
-    const plan = await prisma.plan.update({
-      where: { id: parseInt(id) },
-      data
-    });
-
-    return res.status(200).json({
-      message: 'Plan updated successfully',
-      plan
-    });
-  } catch (error) {
-    console.error('Error updating plan:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    await executeOracleSql(`UPDATE ENG_PLANS SET ${sets.join(', ')} WHERE ID = :id`, binds);
+    const rows = await executeOracleSql('SELECT * FROM ENG_PLANS WHERE ID = :id', { id });
+    return res.json({ message: 'Plano atualizado!', plan: mapPlanRow(rows[0]) });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const deletePlan = async (req, res) => {
-  const { id } = req.params;
-
   try {
-    await prisma.plan.delete({
-      where: { id: parseInt(id) }
-    });
-
-    return res.status(200).json({ message: 'Plan deleted successfully' });
-  } catch (error) {
-    console.error('Error deleting plan:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const id = Number(req.params.id);
+    await executeOracleSql('DELETE FROM ENG_PLANS WHERE ID = :id', { id });
+    return res.json({ message: 'Plano removido com sucesso!' });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
-// Exercises
+// =============================================================================
+// 3. EXERCISES
+// =============================================================================
+
 export const getExercises = async (req, res) => {
-  const { level, type } = req.query;
-
   try {
-    const where = {};
-    if (level) where.level = level;
-    if (type) where.type = type;
-
-    const exercises = await prisma.exercise.findMany({ where });
-    return res.status(200).json(exercises);
-  } catch (error) {
-    console.error('Error fetching exercises:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const { level, type } = req.query || {};
+    const where = [];
+    const binds = {};
+    if (level) { where.push('LEVEL_NAME = :levelName'); binds.levelName = String(level); }
+    if (type) { where.push('TYPE = :type'); binds.type = String(type); }
+    const sql = `SELECT * FROM ENG_EXERCISES ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ID ASC`;
+    const rows = await executeOracleSql(sql, binds);
+    return res.json(rows.map(mapExerciseRow));
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const createExercise = async (req, res) => {
-  const { level, sentence, gaps, planId, type, title, content, isRpg } = req.body;
-
-  if (!level || !planId) {
-    return res.status(400).json({ error: 'Level and planId are required' });
-  }
-
   try {
-    const exercise = await prisma.exercise.create({
-      data: {
-        level,
-        type: type || 'gap-fill',
-        title: title || 'New Exercise',
-        isRpg: isRpg !== undefined ? (isRpg === 'true' || isRpg === true) : true,
-        content: content ? (typeof content === 'string' ? JSON.parse(content) : content) : null,
-        sentence: sentence || null,
-        gaps: gaps ? (typeof gaps === 'string' ? JSON.parse(gaps) : gaps) : null,
-        planId: parseInt(planId)
-      }
-    });
+    const { level, planId, type = 'gap-fill', title = 'New Exercise', isRpg = false, content, sentence, gaps } = req.body || {};
+    if (!level || !planId) return res.status(400).json({ error: 'level e planId são obrigatórios.' });
 
-    return res.status(201).json({
-      message: 'Exercise created successfully',
-      exercise
-    });
-  } catch (error) {
-    console.error('Error creating exercise:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const ts = nowIso();
+    await executeOracleSql(
+      `INSERT INTO ENG_EXERCISES (TYPE, LEVEL_NAME, TITLE, IS_RPG, CONTENT_JSON, SENTENCE, GAPS_JSON, PLAN_ID, CREATED_AT, UPDATED_AT)
+       VALUES (:type, :levelName, :title, :isRpg, :contentJson, :sentence, :gapsJson, :planId, :ts, :ts)`,
+      {
+        type: String(type),
+        levelName: String(level),
+        title: String(title),
+        isRpg: isRpg ? 1 : 0,
+        contentJson: safeJsonStringify(content),
+        sentence: sentence != null ? String(sentence) : null,
+        gapsJson: safeJsonStringify(gaps),
+        planId: Number(planId),
+        ts,
+      }
+    );
+
+    const rows = await executeOracleSql('SELECT * FROM ENG_EXERCISES ORDER BY ID DESC FETCH FIRST 1 ROWS ONLY');
+    return res.status(201).json({ message: 'Exercício criado!', exercise: mapExerciseRow(rows[0]) });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const updateExercise = async (req, res) => {
-  const { id } = req.params;
-  const { type, title, level, content, isRpg } = req.body;
-
   try {
-    const data = {};
-    if (type) data.type = type;
-    if (title) data.title = title;
-    if (level) data.level = level;
-    if (isRpg !== undefined) data.isRpg = (isRpg === 'true' || isRpg === true);
-    if (content) data.content = (typeof content === 'string' ? JSON.parse(content) : content);
+    const id = Number(req.params.id);
+    const { type, title, level, content, isRpg } = req.body || {};
+    const sets = ['UPDATED_AT = :ts'];
+    const binds = { id, ts: nowIso() };
+    if (type !== undefined) { sets.push('TYPE = :type'); binds.type = String(type); }
+    if (title !== undefined) { sets.push('TITLE = :title'); binds.title = String(title); }
+    if (level !== undefined) { sets.push('LEVEL_NAME = :levelName'); binds.levelName = String(level); }
+    if (content !== undefined) { sets.push('CONTENT_JSON = :contentJson'); binds.contentJson = safeJsonStringify(content); }
+    if (isRpg !== undefined) { sets.push('IS_RPG = :isRpg'); binds.isRpg = isRpg ? 1 : 0; }
 
-    const exercise = await prisma.exercise.update({
-      where: { id: parseInt(id) },
-      data,
-    });
-
-    return res.status(200).json({ message: 'Exercise updated successfully', exercise });
-  } catch (error) {
-    console.error('Error updating exercise:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    await executeOracleSql(`UPDATE ENG_EXERCISES SET ${sets.join(', ')} WHERE ID = :id`, binds);
+    const rows = await executeOracleSql('SELECT * FROM ENG_EXERCISES WHERE ID = :id', { id });
+    return res.json({ message: 'Exercício atualizado!', exercise: mapExerciseRow(rows[0]) });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const deleteExercise = async (req, res) => {
-  const { id } = req.params;
   try {
-    await prisma.exercise.delete({
-      where: { id: parseInt(id) }
-    });
-    return res.status(200).json({ message: 'Exercise deleted successfully' });
-  } catch (error) {
-    console.error('Error deleting exercise:', error);
-    return res.status(500).json({ error: 'Error deleting exercise' });
+    const id = Number(req.params.id);
+    await executeOracleSql('DELETE FROM ENG_EXERCISES WHERE ID = :id', { id });
+    return res.json({ message: 'Exercício removido!' });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const deleteAllExercises = async (req, res) => {
   try {
-    await prisma.exercise.deleteMany({});
-    return res.status(200).json({ message: 'All exercises deleted successfully' });
-  } catch (error) {
-    console.error('Error deleting all exercises:', error);
-    return res.status(500).json({ error: 'Error deleting all exercises' });
+    await executeOracleSql('DELETE FROM ENG_EXERCISES');
+    return res.json({ message: 'Todos os exercícios foram removidos!' });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const importExercises = async (req, res) => {
-  const { exercises, planId, level } = req.body; 
-
-  console.log('📥 Incoming Import Request:', { 
-    exercisesCount: Array.isArray(exercises) ? exercises.length : 1, 
-    planId,
-    sampleType: Array.isArray(exercises) ? exercises[0]?.type : exercises?.type
-  });
-
-  if (!exercises) {
-    return res.status(400).json({ error: 'Exercises data is required' });
-  }
-
-  const dataArray = Array.isArray(exercises) ? exercises : [exercises];
-  console.log(`📦 Importing ${dataArray.length} exercises...`);
-
   try {
-    const created = await Promise.all(
-      dataArray.map((ex, exIdx) => {
-        // Build content: if ex.content exists, use it. 
-        // Otherwise, use the root object but remove metadata fields.
-        let exContent;
-        if (ex.content && typeof ex.content === 'object') {
-          exContent = ex.content;
-        } else {
-          // Extract everything EXCEPT metadata fields to be part of content
-          const { title, level, type, planId, isRpg, ...rest } = ex;
-          exContent = rest;
+    const { exercises, planId, level = 'Beginner' } = req.body || {};
+    const list = Array.isArray(exercises) ? exercises : exercises ? [exercises] : [];
+    if (!list.length || !planId) {
+      return res.status(400).json({ error: 'Lista de exercícios e planId são obrigatórios.' });
+    }
+
+    const ts = nowIso();
+    let count = 0;
+    for (const ex of list) {
+      await executeOracleSql(
+        `INSERT INTO ENG_EXERCISES (TYPE, LEVEL_NAME, TITLE, IS_RPG, CONTENT_JSON, SENTENCE, GAPS_JSON, PLAN_ID, CREATED_AT, UPDATED_AT)
+         VALUES (:type, :levelName, :title, :isRpg, :contentJson, :sentence, :gapsJson, :planId, :ts, :ts)`,
+        {
+          type: String(ex.type || 'gap-fill'),
+          levelName: String(ex.level || level),
+          title: String(ex.title || 'Imported Exercise'),
+          isRpg: ex.isRpg ? 1 : 0,
+          contentJson: safeJsonStringify(ex.content ?? ex),
+          sentence: ex.sentence != null ? String(ex.sentence) : null,
+          gapsJson: safeJsonStringify(ex.gaps ?? null),
+          planId: Number(planId),
+          ts,
         }
+      );
+      count++;
+    }
+    return res.status(201).json({ message: `${count} exercício(s) importado(s) no Oracle ATP!`, count });
+  } catch (err) {
+    return handleError(res, err);
+  }
+};
 
-        // Determine type: 
-        // Priority 1: explicit type field (with Portuguese mapping)
-        // Priority 2: smart detection from content fields
-        let exType = ex.type;
-        
-        // Map friendly labels to internal slugs
-        const typeMap = {
-          'escrita': 'writing',
-          'Escrita': 'writing',
-          'writing': 'writing',
-          'v-ou-f': 'true-false',
-          'v ou f': 'true-false',
-          'true-false': 'true-false',
-          'Quiz': 'quiz',
-          'quiz': 'quiz',
-          'leitura': 'text',
-          'texto': 'text',
-          'text': 'text',
-          'gap-fill': 'gap-fill',
-          'matching': 'matching',
-          'Relacionar': 'matching',
-          'sentence-order': 'sentence-order',
-          'Frases': 'sentence-order',
-          'flashcards': 'flashcards',
-          'Flashcards': 'flashcards',
-          'cartoes': 'flashcards',
-          'Cartões': 'flashcards'
-        };
+export const checkExerciseAnswer = async (req, res) => {
+  try {
+    const { exerciseId, answer } = req.body || {};
+    const rows = await executeOracleSql('SELECT * FROM ENG_EXERCISES WHERE ID = :id', { id: Number(exerciseId) });
+    if (!rows.length) return res.status(404).json({ error: 'Exercício não encontrado.' });
+    const ex = mapExerciseRow(rows[0]);
+    return res.json({ checked: true, exerciseId: ex.id, received: answer });
+  } catch (err) {
+    return handleError(res, err);
+  }
+};
 
-        if (exType && typeMap[exType]) {
-          exType = typeMap[exType];
-        }
+// =============================================================================
+// 4. ENROLLMENTS
+// =============================================================================
 
-        if (!exType) {
-          if (exContent.prompt) exType = 'writing';
-          else if (exContent.cards) exType = 'flashcards';
-          else if (exContent.statements) exType = 'true-false';
-          else if (exContent.sentences) exType = 'sentence-order';
-          else if (exContent.pairs) exType = 'matching';
-          else if (exContent.questions || ex.questions) exType = 'quiz';
-          else exType = 'text';
-        }
+export const createEnrollment = async (req, res) => {
+  try {
+    const { userId, planId, classesPerWeek = 1, pricePerClass = 0, studentLevel = 'Beginner', lessonDescription, startDate } = req.body || {};
+    if (!userId || !planId) return res.status(400).json({ error: 'userId e planId são obrigatórios.' });
 
-        console.log(`✅ Exercise #${exIdx}: Processed as "${exType}" (Title: ${ex.title})`);
-
-        // Final safety: if it's quiz but questions are outside content, move them in
-        if (exType === 'quiz' && !exContent.questions && ex.questions) {
-          exContent.questions = ex.questions;
-        }
-
-        return prisma.exercise.create({
-          data: {
-            level: ex.level || level || 'Beginner',
-            type: exType,
-            title: ex.title || 'Imported Activity',
-            isRpg: ex.isRpg !== undefined ? (ex.isRpg === 'true' || ex.isRpg === true) : true,
-            content: exContent,
-            planId: parseInt(ex.planId || planId)
-          }
-        });
-      })
+    const ts = nowIso();
+    await executeOracleSql(
+      `INSERT INTO ENG_ENROLLMENTS (USER_ID, PLAN_ID, CLASSES_PER_WEEK, PRICE_PER_CLASS, STUDENT_LEVEL, LESSON_DESCRIPTION, START_DATE, STATUS, CREATED_AT, UPDATED_AT)
+       VALUES (:userId, :planId, :classesPerWeek, :pricePerClass, :studentLevel, :lessonDescription, :startDate, 'active', :ts, :ts)`,
+      {
+        userId: Number(userId),
+        planId: Number(planId),
+        classesPerWeek: Number(classesPerWeek),
+        pricePerClass: Number(pricePerClass),
+        studentLevel: String(studentLevel),
+        lessonDescription: lessonDescription ? String(lessonDescription) : null,
+        startDate: startDate ? String(startDate) : ts,
+        ts,
+      }
     );
 
-    return res.status(201).json({
-      message: `${created.length} activities imported successfully`,
-      count: created.length
-    });
-  } catch (error) {
-    console.error('Error importing exercises:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const rows = await executeOracleSql(
+      'SELECT * FROM ENG_ENROLLMENTS WHERE USER_ID = :userId AND PLAN_ID = :planId',
+      { userId: Number(userId), planId: Number(planId) }
+    );
+    return res.status(201).json({ message: 'Matrícula criada!', enrollment: mapEnrollmentRow(rows[0]) });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
-// Enrollments
-export const enrollStudent = async (req, res) => {
-  const { userId, planId, classesPerWeek, pricePerClass, studentLevel, lessonDescription, startDate } = req.body;
-
-  if (!userId || !planId) {
-    return res.status(400).json({ error: 'User ID and Plan ID are required' });
-  }
-
+export const getAllEnrollments = async (req, res) => {
   try {
-    const enrollment = await prisma.enrollment.create({
-      data: {
-        userId: parseInt(userId),
-        planId: parseInt(planId),
-        classesPerWeek: classesPerWeek ? parseInt(classesPerWeek) : 1,
-        pricePerClass: pricePerClass ? parseFloat(pricePerClass) : 0,
-        studentLevel: studentLevel || 'Beginner',
-        lessonDescription: lessonDescription || null,
-        startDate: startDate ? new Date(startDate) : new Date()
-      }
-    });
-
-    return res.status(201).json({
-      message: 'Student enrolled successfully',
-      enrollment
-    });
-  } catch (error) {
-    if (error.code === 'P2002') {
-      return res.status(400).json({ error: 'Student already enrolled in this plan' });
-    }
-    console.error('Error enrolling student:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
-  }
-};
-
-export const getEnrollments = async (req, res) => {
-  try {
-    const enrollments = await prisma.enrollment.findMany({
-      include: { user: true, plan: true }
-    });
-
-    return res.status(200).json(enrollments);
-  } catch (error) {
-    console.error('Error fetching enrollments:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const rows = await executeOracleSql(
+      `SELECT e.*,
+              u.NAME AS U_NAME, u.EMAIL AS U_EMAIL, u.USERNAME AS U_USERNAME, u.ROLE AS U_ROLE,
+              p.NAME AS P_NAME, p.LEVEL_NAME AS P_LEVEL, p.PRICE AS P_PRICE, p.HOURS AS P_HOURS
+       FROM ENG_ENROLLMENTS e
+       JOIN ENG_USERS u ON u.ID = e.USER_ID
+       JOIN ENG_PLANS p ON p.ID = e.PLAN_ID
+       ORDER BY e.ID DESC`
+    );
+    return res.json(
+      rows.map((r) => ({
+        ...mapEnrollmentRow(r),
+        user: {
+          id: Number(col(r, 'USER_ID')),
+          name: col(r, 'U_NAME'),
+          email: col(r, 'U_EMAIL'),
+          username: col(r, 'U_USERNAME'),
+          role: col(r, 'U_ROLE'),
+          avatar: null,
+        },
+        plan: {
+          id: Number(col(r, 'PLAN_ID')),
+          name: col(r, 'P_NAME'),
+          level: col(r, 'P_LEVEL'),
+          price: Number(col(r, 'P_PRICE') ?? 0),
+          hours: col(r, 'P_HOURS') != null ? Number(col(r, 'P_HOURS')) : null,
+        },
+      }))
+    );
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
-export const getUserEnrollments = async (req, res) => {
-  const { userId } = req.params;
-
+export const getEnrollmentsByUser = async (req, res) => {
   try {
-    const enrollments = await prisma.enrollment.findMany({
-      where: { userId: parseInt(userId) },
-      include: { plan: true }
-    });
-
-    return res.status(200).json(enrollments);
-  } catch (error) {
-    console.error('Error fetching user enrollments:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const userId = Number(req.params.userId);
+    const rows = await executeOracleSql(
+      `SELECT e.*, p.NAME AS P_NAME, p.LEVEL_NAME AS P_LEVEL, p.PRICE AS P_PRICE, p.HOURS AS P_HOURS
+       FROM ENG_ENROLLMENTS e
+       JOIN ENG_PLANS p ON p.ID = e.PLAN_ID
+       WHERE e.USER_ID = :userId
+       ORDER BY e.ID DESC`,
+      { userId }
+    );
+    return res.json(
+      rows.map((r) => ({
+        ...mapEnrollmentRow(r),
+        plan: {
+          id: Number(col(r, 'PLAN_ID')),
+          name: col(r, 'P_NAME'),
+          level: col(r, 'P_LEVEL'),
+          price: Number(col(r, 'P_PRICE') ?? 0),
+          hours: col(r, 'P_HOURS') != null ? Number(col(r, 'P_HOURS')) : null,
+        },
+      }))
+    );
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const updateEnrollment = async (req, res) => {
-  const { id } = req.params;
-  const { classesPerWeek, pricePerClass, studentLevel, lessonDescription, startDate } = req.body;
-
   try {
-    const data = {};
-    if (classesPerWeek !== undefined) data.classesPerWeek = parseInt(classesPerWeek);
-    if (pricePerClass !== undefined) data.pricePerClass = parseFloat(pricePerClass);
-    if (studentLevel) data.studentLevel = studentLevel;
-    if (lessonDescription !== undefined) data.lessonDescription = lessonDescription;
-    if (startDate) data.startDate = new Date(startDate);
+    const id = Number(req.params.id);
+    const { classesPerWeek, pricePerClass, studentLevel, lessonDescription, startDate, status } = req.body || {};
+    const sets = ['UPDATED_AT = :ts'];
+    const binds = { id, ts: nowIso() };
+    if (classesPerWeek !== undefined) { sets.push('CLASSES_PER_WEEK = :classesPerWeek'); binds.classesPerWeek = Number(classesPerWeek); }
+    if (pricePerClass !== undefined) { sets.push('PRICE_PER_CLASS = :pricePerClass'); binds.pricePerClass = Number(pricePerClass); }
+    if (studentLevel !== undefined) { sets.push('STUDENT_LEVEL = :studentLevel'); binds.studentLevel = String(studentLevel); }
+    if (lessonDescription !== undefined) { sets.push('LESSON_DESCRIPTION = :lessonDescription'); binds.lessonDescription = lessonDescription; }
+    if (startDate !== undefined) { sets.push('START_DATE = :startDate'); binds.startDate = String(startDate); }
+    if (status !== undefined) { sets.push('STATUS = :status'); binds.status = String(status); }
 
-    const enrollment = await prisma.enrollment.update({
-      where: { id: parseInt(id) },
-      data
-    });
-
-    return res.status(200).json({ message: 'Enrollment updated successfully', enrollment });
-  } catch (error) {
-    console.error('Error updating enrollment:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    await executeOracleSql(`UPDATE ENG_ENROLLMENTS SET ${sets.join(', ')} WHERE ID = :id`, binds);
+    const rows = await executeOracleSql('SELECT * FROM ENG_ENROLLMENTS WHERE ID = :id', { id });
+    return res.json({ message: 'Matrícula atualizada!', enrollment: mapEnrollmentRow(rows[0]) });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const deleteEnrollment = async (req, res) => {
-  const { userId, planId } = req.params;
-
   try {
-    await prisma.enrollment.delete({
-      where: {
-        userId_planId: {
-          userId: parseInt(userId),
-          planId: parseInt(planId)
-        }
-      }
-    });
-
-    return res.status(200).json({ message: 'Enrollment deleted successfully' });
-  } catch (error) {
-    console.error('Error deleting enrollment:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    await executeOracleSql(
+      'DELETE FROM ENG_ENROLLMENTS WHERE USER_ID = :userId AND PLAN_ID = :planId',
+      { userId: Number(req.params.userId), planId: Number(req.params.planId) }
+    );
+    return res.json({ message: 'Matrícula removida!' });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
-// Student Exercises (Assignment & Tracking)
+// =============================================================================
+// 5. ASSIGNMENTS & PROGRESS
+// =============================================================================
+
 export const assignExercise = async (req, res) => {
-  const { userId, exerciseId } = req.body;
-
-  if (!userId || !exerciseId) {
-    return res.status(400).json({ error: 'User ID and Exercise ID are required' });
-  }
-
   try {
-    const assignment = await prisma.student_exercise.create({
-      data: {
-        userId: parseInt(userId),
-        exerciseId: parseInt(exerciseId)
-      }
-    });
+    const { userId, exerciseId } = req.body || {};
+    if (!userId || !exerciseId) return res.status(400).json({ error: 'userId e exerciseId são obrigatórios.' });
 
-    return res.status(201).json({
-      message: 'Exercise assigned successfully',
-      assignment
-    });
-  } catch (error) {
-    if (error.code === 'P2002') {
-      return res.status(400).json({ error: 'Exercise already assigned to this user' });
-    }
-    console.error('Error assigning exercise:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const ts = nowIso();
+    await executeOracleSql(
+      `INSERT INTO ENG_STUDENT_EXERCISES (USER_ID, EXERCISE_ID, STATUS, CREATED_AT, UPDATED_AT)
+       VALUES (:userId, :exerciseId, 'assigned', :ts, :ts)`,
+      { userId: Number(userId), exerciseId: Number(exerciseId), ts }
+    );
+    const rows = await executeOracleSql(
+      'SELECT * FROM ENG_STUDENT_EXERCISES WHERE USER_ID = :userId AND EXERCISE_ID = :exerciseId',
+      { userId: Number(userId), exerciseId: Number(exerciseId) }
+    );
+    return res.status(201).json({ message: 'Exercício atribuído!', assignment: mapStudentExerciseRow(rows[0]) });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const getStudentProgress = async (req, res) => {
-  const { userId } = req.params;
-
   try {
-    const progress = await prisma.student_exercise.findMany({
-      where: { userId: parseInt(userId) },
-      include: { exercise: true }
-    });
-
-    return res.status(200).json(progress);
-  } catch (error) {
-    console.error('Error fetching student progress:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const userId = Number(req.params.userId);
+    const rows = await executeOracleSql(
+      `SELECT se.*,
+              ex.TYPE AS EX_TYPE, ex.LEVEL_NAME AS EX_LEVEL, ex.TITLE AS EX_TITLE,
+              ex.IS_RPG AS EX_IS_RPG, ex.CONTENT_JSON AS EX_CONTENT, ex.SENTENCE AS EX_SENTENCE,
+              ex.GAPS_JSON AS EX_GAPS, ex.PLAN_ID AS EX_PLAN_ID
+       FROM ENG_STUDENT_EXERCISES se
+       JOIN ENG_EXERCISES ex ON ex.ID = se.EXERCISE_ID
+       WHERE se.USER_ID = :userId
+       ORDER BY se.ID ASC`,
+      { userId }
+    );
+    return res.json(
+      rows.map((r) => ({
+        ...mapStudentExerciseRow(r),
+        exercise: mapExerciseRow({
+          ID: col(r, 'EXERCISE_ID'),
+          TYPE: col(r, 'EX_TYPE'),
+          LEVEL_NAME: col(r, 'EX_LEVEL'),
+          TITLE: col(r, 'EX_TITLE'),
+          IS_RPG: col(r, 'EX_IS_RPG'),
+          CONTENT_JSON: col(r, 'EX_CONTENT'),
+          SENTENCE: col(r, 'EX_SENTENCE'),
+          GAPS_JSON: col(r, 'EX_GAPS'),
+          PLAN_ID: col(r, 'EX_PLAN_ID'),
+        }),
+      }))
+    );
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const updateExerciseStatus = async (req, res) => {
-  const { userId, exerciseId, status, result, score, totalQuestions } = req.body;
-
   try {
-    const update = await prisma.student_exercise.update({
-      where: {
-        userId_exerciseId: {
-          userId: parseInt(userId),
-          exerciseId: parseInt(exerciseId)
-        }
-      },
-      data: {
-        status: status || 'completed',
-        result: result || null,
-        score: score !== undefined ? parseInt(score) : undefined,
-        totalQuestions: totalQuestions !== undefined ? parseInt(totalQuestions) : undefined,
-        completedAt: status === 'completed' ? new Date() : undefined
+    const { userId, exerciseId, status = 'completed', result, score, totalQuestions } = req.body || {};
+    if (!userId || !exerciseId) return res.status(400).json({ error: 'userId e exerciseId são obrigatórios.' });
+
+    const ts = nowIso();
+    const completedAt = status === 'completed' ? ts : null;
+
+    await executeOracleSql(
+      `UPDATE ENG_STUDENT_EXERCISES
+       SET STATUS = :status,
+           RESULT_JSON = :resultJson,
+           SCORE = :score,
+           TOTAL_QUESTIONS = :totalQuestions,
+           COMPLETED_AT = :completedAt,
+           UPDATED_AT = :ts
+       WHERE USER_ID = :userId AND EXERCISE_ID = :exerciseId`,
+      {
+        status: String(status),
+        resultJson: safeJsonStringify(result),
+        score: score != null ? Number(score) : null,
+        totalQuestions: totalQuestions != null ? Number(totalQuestions) : null,
+        completedAt,
+        ts,
+        userId: Number(userId),
+        exerciseId: Number(exerciseId),
       }
-    });
+    );
 
-    // If exercise is marked completed, update student coins & streak
     if (status === 'completed') {
-      const user = await prisma.user.findUnique({ where: { id: parseInt(userId) } });
-      if (user) {
-        let coinsToAdd = 1; // 1 base coin for exercise completion
-        let newStreak = user.streak;
-        const now = new Date();
-        const todayStr = now.toISOString().split('T')[0];
+      const uRows = await executeOracleSql('SELECT * FROM ENG_USERS WHERE ID = :id', { id: Number(userId) });
+      if (uRows.length) {
+        const u = mapUserRow(uRows[0]);
+        const todayStr = ts.slice(0, 10);
+        const lastStr = u.lastActivity ? String(u.lastActivity).slice(0, 10) : null;
+        const isNewDay = lastStr !== todayStr;
+        const nextCoins = u.coins + (isNewDay ? 2 : 1);
+        const nextStreak = isNewDay ? u.streak + 1 : Math.max(u.streak, 1);
 
-        let isNewDayActivity = false;
-        if (!user.lastActivity) {
-          isNewDayActivity = true;
-          newStreak = 1;
-        } else {
-          const lastActStr = user.lastActivity.toISOString().split('T')[0];
-          if (lastActStr !== todayStr) {
-            isNewDayActivity = true;
-            
-            // Check if last activity was yesterday to keep streak
-            const oneDayMs = 24 * 60 * 60 * 1000;
-            const diffMs = now.setHours(0,0,0,0) - new Date(user.lastActivity).setHours(0,0,0,0);
-            if (diffMs <= oneDayMs) {
-              newStreak += 1;
-            } else {
-              newStreak = 1;
-            }
-          }
-        }
-
-        if (isNewDayActivity) {
-          coinsToAdd += 2; // +2 bonus coins for doing activities today!
-        }
-
-        await prisma.user.update({
-          where: { id: parseInt(userId) },
-          data: {
-            coins: { increment: coinsToAdd },
-            streak: newStreak,
-            lastActivity: now
-          }
-        });
+        await executeOracleSql(
+          'UPDATE ENG_USERS SET COINS = :coins, STREAK = :streak, LAST_ACTIVITY = :ts, UPDATED_AT = :ts WHERE ID = :id',
+          { coins: nextCoins, streak: nextStreak, ts, id: u.id }
+        );
       }
     }
 
-    return res.status(200).json({
-      message: 'Exercise status updated',
-      update
-    });
-  } catch (error) {
-    console.error('Error updating exercise status:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const updatedRows = await executeOracleSql(
+      'SELECT * FROM ENG_STUDENT_EXERCISES WHERE USER_ID = :userId AND EXERCISE_ID = :exerciseId',
+      { userId: Number(userId), exerciseId: Number(exerciseId) }
+    );
+    return res.json({ message: 'Progresso atualizado!', update: mapStudentExerciseRow(updatedRows[0]) });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const resetExerciseStatus = async (req, res) => {
-  const { userId, exerciseId } = req.body;
-  
-  if (!userId || !exerciseId) {
-    return res.status(400).json({ error: 'User ID and Exercise ID are required' });
-  }
-
   try {
-    await prisma.student_exercise.update({
-      where: {
-        userId_exerciseId: {
-          userId: parseInt(userId),
-          exerciseId: parseInt(exerciseId)
-        }
-      },
-      data: {
-        status: 'assigned',
-        result: null,
-        score: null,
-        totalQuestions: null,
-        completedAt: null
-      }
-    });
-    return res.status(200).json({ message: 'Exercise status reset to assigned' });
-  } catch (error) {
-    console.error('Error resetting exercise status:', error);
-    return res.status(500).json({ error: 'Error resetting exercise status' });
+    const { userId, exerciseId } = req.body || {};
+    await executeOracleSql(
+      `UPDATE ENG_STUDENT_EXERCISES
+       SET STATUS = 'assigned', RESULT_JSON = NULL, SCORE = NULL, TOTAL_QUESTIONS = NULL, COMPLETED_AT = NULL, UPDATED_AT = :ts
+       WHERE USER_ID = :userId AND EXERCISE_ID = :exerciseId`,
+      { ts: nowIso(), userId: Number(userId), exerciseId: Number(exerciseId) }
+    );
+    return res.json({ message: 'Exercício resetado com sucesso!' });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
-export const resetAllProgress = async (req, res) => {
+export const deleteAllProgress = async (req, res) => {
   try {
-    await prisma.student_exercise.deleteMany({});
-    return res.status(200).json({ message: 'All student progress reset successfully' });
-  } catch (error) {
-    console.error('Error resetting all progress:', error);
-    return res.status(500).json({ error: 'Error resetting all progress' });
+    await executeOracleSql('DELETE FROM ENG_STUDENT_EXERCISES');
+    return res.json({ message: 'Todo o progresso foi limpo!' });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
-// Attendance
-export const markAttendance = async (req, res) => {
-  const { userId, date, time } = req.body;
+// =============================================================================
+// 6. ATTENDANCE
+// =============================================================================
 
-  if (!userId || !date || !time) {
-    return res.status(400).json({ error: 'User ID, date, and time are required' });
-  }
-
+export const createAttendance = async (req, res) => {
   try {
-    const attendance = await prisma.attendance.create({
-      data: {
-        userId: parseInt(userId),
-        date: new Date(date),
-        time: time
-      }
-    });
+    const { userId, date, time } = req.body || {};
+    if (!userId || !date || !time) return res.status(400).json({ error: 'userId, date e time são obrigatórios.' });
 
-    return res.status(201).json({
-      message: 'Attendance recorded',
-      attendance
-    });
-  } catch (error) {
-    console.error('Error recording attendance:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
-  }
-};
-
-export const getAttendance = async (req, res) => {
-  const { userId } = req.params;
-
-  try {
-    const records = await prisma.attendance.findMany({
-      where: { userId: parseInt(userId) },
-      orderBy: { date: 'desc' }
-    });
-
-    return res.status(200).json(records);
-  } catch (error) {
-    console.error('Error fetching attendance:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const ts = nowIso();
+    await executeOracleSql(
+      `INSERT INTO ENG_ATTENDANCES (USER_ID, ATTENDANCE_DATE, ATTENDANCE_TIME, CREATED_AT)
+       VALUES (:userId, :dateStr, :timeStr, :ts)`,
+      { userId: Number(userId), dateStr: String(date), timeStr: String(time), ts }
+    );
+    const rows = await executeOracleSql('SELECT * FROM ENG_ATTENDANCES ORDER BY ID DESC FETCH FIRST 1 ROWS ONLY');
+    return res.status(201).json({ message: 'Frequência registrada!', attendance: mapAttendanceRow(rows[0]) });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const getAllAttendance = async (req, res) => {
   try {
-    const records = await prisma.attendance.findMany({
-      include: { user: true },
-      orderBy: { date: 'desc' }
-    });
-    return res.status(200).json(records);
-  } catch (error) {
-    console.error('Error fetching all attendance:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const rows = await executeOracleSql(
+      `SELECT a.*, u.NAME AS U_NAME, u.EMAIL AS U_EMAIL, u.USERNAME AS U_USERNAME
+       FROM ENG_ATTENDANCES a
+       JOIN ENG_USERS u ON u.ID = a.USER_ID
+       ORDER BY a.ATTENDANCE_DATE DESC, a.ID DESC`
+    );
+    return res.json(
+      rows.map((r) => ({
+        ...mapAttendanceRow(r),
+        user: {
+          id: Number(col(r, 'USER_ID')),
+          name: col(r, 'U_NAME'),
+          email: col(r, 'U_EMAIL'),
+          username: col(r, 'U_USERNAME'),
+          avatar: null,
+        },
+      }))
+    );
+  } catch (err) {
+    return handleError(res, err);
+  }
+};
+
+export const getAttendanceByUser = async (req, res) => {
+  try {
+    const userId = Number(req.params.userId);
+    const rows = await executeOracleSql(
+      'SELECT * FROM ENG_ATTENDANCES WHERE USER_ID = :userId ORDER BY ATTENDANCE_DATE DESC, ID DESC',
+      { userId }
+    );
+    return res.json(rows.map(mapAttendanceRow));
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const updateAttendance = async (req, res) => {
-  const { id } = req.params;
-  const { userId, date, time } = req.body;
-
   try {
-    const updated = await prisma.attendance.update({
-      where: { id: parseInt(id) },
-      data: {
-        ...(userId && { userId: parseInt(userId) }),
-        ...(date && { date: new Date(date) }),
-        ...(time && { time }),
-      }
-    });
-    return res.status(200).json({ message: 'Attendance updated', attendance: updated });
-  } catch (error) {
-    console.error('Error updating attendance:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const id = Number(req.params.id);
+    const { userId, date, time } = req.body || {};
+    const sets = [];
+    const binds = { id };
+    if (userId !== undefined) { sets.push('USER_ID = :userId'); binds.userId = Number(userId); }
+    if (date !== undefined) { sets.push('ATTENDANCE_DATE = :dateStr'); binds.dateStr = String(date); }
+    if (time !== undefined) { sets.push('ATTENDANCE_TIME = :timeStr'); binds.timeStr = String(time); }
+
+    if (sets.length) {
+      await executeOracleSql(`UPDATE ENG_ATTENDANCES SET ${sets.join(', ')} WHERE ID = :id`, binds);
+    }
+    const rows = await executeOracleSql('SELECT * FROM ENG_ATTENDANCES WHERE ID = :id', { id });
+    return res.json({ message: 'Frequência atualizada!', attendance: mapAttendanceRow(rows[0]) });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
 
 export const deleteAttendance = async (req, res) => {
-  const { id } = req.params;
-
   try {
-    await prisma.attendance.delete({ where: { id: parseInt(id) } });
-    return res.status(200).json({ message: 'Attendance deleted' });
-  } catch (error) {
-    console.error('Error deleting attendance:', error);
-    return res.status(500).json({ error: 'Internal Server Error' });
+    const id = Number(req.params.id);
+    await executeOracleSql('DELETE FROM ENG_ATTENDANCES WHERE ID = :id', { id });
+    return res.json({ message: 'Frequência removida!' });
+  } catch (err) {
+    return handleError(res, err);
   }
 };
-
-// Helper
-async function checkUserExists(email, username) {
-  const user = await prisma.user.findFirst({
-    where: {
-      OR: [{ email }, { username }]
-    }
-  });
-  return !!user;
-}
