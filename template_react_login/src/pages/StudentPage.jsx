@@ -585,15 +585,15 @@ export default function StudentPage() {
             sx={{
               p: 2.5,
               borderRadius: 2.5,
-              bgcolor: 'rgba(15, 23, 42, 0.7)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              bgcolor: isDark ? 'rgba(15, 23, 42, 0.7)' : '#f8fafc',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(15, 23, 42, 0.1)',
               mb: 3,
             }}
           >
-            <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mb: 1 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
               Sua resposta enviada
             </Typography>
-            <Typography variant="body2" sx={{ color: '#f1f5f9', whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>
+            <Typography variant="body2" sx={{ color: 'text.primary', whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>
               {entry.result.text}
             </Typography>
           </Box>
@@ -610,18 +610,18 @@ export default function StudentPage() {
                   sx={{
                     p: 2,
                     borderRadius: 2.5,
-                    bgcolor: 'rgba(8, 12, 18, 0.55)',
-                    border: `1px solid ${isRight ? 'rgba(34,197,94,0.28)' : 'rgba(248,113,113,0.28)'}`,
+                    bgcolor: isDark ? 'rgba(15, 23, 42, 0.55)' : (isRight ? 'rgba(16, 185, 129, 0.06)' : 'rgba(239, 68, 68, 0.05)'),
+                    border: `1px solid ${isRight ? 'rgba(16,185,129,0.32)' : 'rgba(239,68,68,0.32)'}`,
                   }}
                 >
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#f8fafc', mb: 0.75 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.75 }}>
                     {idx + 1}. {q.question || q.q}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: isRight ? '#4ade80' : '#fca5a5', display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: isRight ? (isDark ? '#4ade80' : '#059669') : (isDark ? '#fca5a5' : '#dc2626'), fontWeight: 600, display: 'block' }}>
                     Sua resposta: {studentAns || '—'}
                   </Typography>
                   {!isRight && q.correct && (
-                    <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block', mt: 0.25 }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
                       Correta: {q.correct}
                     </Typography>
                   )}
@@ -636,7 +636,10 @@ export default function StudentPage() {
             variant="outlined"
             startIcon={<ReplayRoundedIcon />}
             onClick={() => handleRedoExercise(entry)}
-            sx={{ borderColor: 'rgba(255,255,255,0.2)', color: '#e2e8f0' }}
+            sx={{
+              borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(15,23,42,0.22)',
+              color: 'text.primary',
+            }}
           >
             Refazer atividade
           </Button>
@@ -857,12 +860,20 @@ export default function StudentPage() {
                 />
               </Box>
 
-              <Card sx={{ p: { xs: 1.5, sm: 2.5 }, bgcolor: '#0f172a', color: '#f8fafc', border: '1px solid rgba(99, 102, 241, 0.28)' }}>
+              <Card
+                sx={{
+                  p: { xs: 1.5, sm: 2.5 },
+                  bgcolor: 'background.paper',
+                  color: 'text.primary',
+                  border: isDark ? '1px solid rgba(99, 102, 241, 0.28)' : '1px solid rgba(15, 23, 42, 0.09)',
+                  boxShadow: isDark ? 'none' : '0 8px 30px rgba(15, 23, 42, 0.06)',
+                }}
+              >
                 <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
-                  <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.02em', color: '#f8fafc', fontSize: { xs: '1.02rem', sm: '1.2rem' } }}>
+                  <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.02em', color: 'text.primary', fontSize: { xs: '1.02rem', sm: '1.2rem' } }}>
                     {activeExerciseEntry.exercise?.title}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                     {activeExerciseEntry.exercise?.level || 'Geral'}
                   </Typography>
                 </Box>

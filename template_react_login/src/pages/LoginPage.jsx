@@ -458,8 +458,14 @@ export default function LoginPage() {
           </form>
 
           <div className="we-footer">
-            <span>© 2026 WiseEnglish</span>
-            {(deferredPrompt || isIOS || isAndroid) && (
+            <button
+              type="button"
+              className="we-install-btn"
+              onClick={() => navigate('/')}
+            >
+              ← Voltar para o início
+            </button>
+            {(deferredPrompt || isIOS || isAndroid) ? (
               <button
                 type="button"
                 className="we-install-btn"
@@ -467,6 +473,8 @@ export default function LoginPage() {
               >
                 Instalar App
               </button>
+            ) : (
+              <span>© 2026 WiseEnglish</span>
             )}
           </div>
         </div>
