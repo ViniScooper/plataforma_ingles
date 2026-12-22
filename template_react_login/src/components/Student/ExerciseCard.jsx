@@ -19,6 +19,7 @@ import VolumeUpIcon from '@mui/icons-material/VolumeUp';
 import apiClient from '../../utils/apiClient';
 import soundEffects from '../../utils/soundEffects';
 import speechService from '../../utils/textToSpeech';
+import { launchConfetti } from '../../utils/confettiFx';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -2098,13 +2099,13 @@ export default function ExerciseCard({ exercise, onComplete, onMistakes }) {
 
       setValidation(validationData);
 
-      // Play celebratory or constructive feedback sounds
-      if (validationData.allCorrect) {
-        if (effectiveType === 'speaking' && validationData.scorePct === 100) {
-          soundEffects.playFanfare();
-        } else {
-          soundEffects.playSuccess();
-        }
+      // Play celebratory or constructive feedback sounds + confetti
+      const ratio = totalQuestions > 0 ? score / totalQuestions : 1;
+      if (validationData.allCorrect || ratio >= 0.8) {
+        soundEffects.playFanfare();
+        launchConfetti({ count: validationData.allCorrect ? 85 : 55, duration: 1900 });
+      } else if (ratio >= 0.5) {
+        soundEffects.playSuccess();
       } else {
         soundEffects.playError();
       }
@@ -2190,11 +2191,23 @@ export default function ExerciseCard({ exercise, onComplete, onMistakes }) {
   };
 
   return (
-    <Box sx={{ position: 'relative' }}>
+    <Box
+      sx={{
+        position: 'relative',
+        '@keyframes fadeIn': {
+          '0%': { opacity: 0, transform: 'translateX(12px)' },
+          '100%': { opacity: 1, transform: 'translateX(0)' },
+        },
+        '@keyframes exPop': {
+          '0%': { opacity: 0, transform: 'scale(0.95) translateY(8px)' },
+          '100%': { opacity: 1, transform: 'scale(1) translateY(0)' },
+        },
+      }}
+    >
       {renderExercise()}
 
       {validation ? (
-        <Box sx={{ mt: 3 }}>
+        <Box sx={{ mt: 3, animation: 'exPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both' }}>
           {effectiveType === 'writing' ? (
             <Alert severity="success" sx={{ mb: 2.5, borderRadius: 3, bgcolor: p.successBg, border: '1px solid rgba(16, 185, 129, 0.3)', color: p.successText }}>
               <Typography variant="subtitle2" fontWeight={800}>

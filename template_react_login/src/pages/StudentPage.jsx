@@ -19,6 +19,7 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  Skeleton,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
@@ -40,11 +41,19 @@ import TranslateRoundedIcon from '@mui/icons-material/TranslateRounded';
 import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
 import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
+import VolumeUpRoundedIcon from '@mui/icons-material/VolumeUpRounded';
+import VolumeOffRoundedIcon from '@mui/icons-material/VolumeOffRounded';
+import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
+import MilitaryTechRoundedIcon from '@mui/icons-material/MilitaryTechRounded';
 import { AuthContext } from '../context/AuthContext';
 import apiClient from '../utils/apiClient';
+import soundEffects from '../utils/soundEffects';
+import speechService from '../utils/textToSpeech';
+import { launchConfetti } from '../utils/confettiFx';
 import ExerciseCard from '../components/Student/ExerciseCard';
 import ModuleSlideDeck from '../components/Student/ModuleSlideDeck';
 import CefrExamModal from '../components/Student/CefrExamModal';
+import CefrCertificateView from '../components/Student/CefrCertificateView';
 import CefrZigZagTrail from '../components/Student/CefrZigZagTrail';
 import VocabularyReadingHub from '../components/Student/VocabularyReadingHub';
 import PlacementTestModal from '../components/Student/PlacementTestModal';
@@ -121,6 +130,21 @@ const createWiseTheme = (mode) =>
       },
     },
   });
+
+const DAILY_EXPRESSIONS = [
+  { phrase: 'Break a leg!', pt: 'Boa sorte! (expressão muito usada antes de apresentações ou provas)', example: 'You have your interview today? Break a leg!' },
+  { phrase: 'Piece of cake', pt: 'Moleza / Muito fácil', example: 'That English quiz was a piece of cake.' },
+  { phrase: 'Call it a day', pt: 'Encerrar por hoje / Dar o dia por encerrado', example: "We've studied for two hours. Let's call it a day." },
+  { phrase: 'Hang in there', pt: 'Aguenta firme / Não desista', example: 'Learning takes time — hang in there!' },
+  { phrase: 'On the same page', pt: 'Na mesma sintonia / De acordo', example: 'Let me check if we are all on the same page.' },
+  { phrase: 'Under the weather', pt: 'Indisposto / Meio doente', example: "I'm feeling a bit under the weather today." },
+  { phrase: 'Hit the road', pt: 'Pegar a estrada / Partir', example: "It's getting late. We should hit the road." },
+  { phrase: 'Make up your mind', pt: 'Decidir-se / Tomar uma decisão', example: 'Coffee or tea? Make up your mind!' },
+  { phrase: 'Once in a blue moon', pt: 'Raramente / De vez em nunca', example: 'He visits his hometown once in a blue moon.' },
+  { phrase: 'So far, so good', pt: 'Até agora, tudo bem', example: 'How is the new course going? So far, so good!' },
+  { phrase: 'Keep in touch', pt: 'Manter contato', example: 'It was great meeting you — please keep in touch!' },
+  { phrase: 'Better late than never', pt: 'Antes tarde do que nunca', example: 'You finally started practicing speaking — better late than never!' },
+];
 
 const TYPE_META = {
   quiz: { label: 'Quiz', color: '#818cf8' },
@@ -221,6 +245,22 @@ export default function StudentPage() {
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('wise_theme_mode_v2') || 'light');
   const wiseTheme = useMemo(() => createWiseTheme(themeMode), [themeMode]);
   const isDark = themeMode === 'dark';
+
+  // Som (🔊/🔇) sincronizado com soundEffects
+  const [soundMuted, setSoundMuted] = useState(() => soundEffects.isMuted());
+  const toggleSoundMuted = () => {
+    const next = !soundMuted;
+    setSoundMuted(next);
+    soundEffects.setMuted(next);
+    if (!next) soundEffects.playSuccess();
+  };
+
+  // Expressão do Dia (rotativa)
+  const [exprIndex, setExprIndex] = useState(() => {
+    const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+    return dayOfYear % DAILY_EXPRESSIONS.length;
+  });
+  const dailyExpression = DAILY_EXPRESSIONS[exprIndex % DAILY_EXPRESSIONS.length];
 
   const toggleThemeMode = () => {
     setThemeMode((prev) => {
@@ -324,6 +364,8 @@ export default function StudentPage() {
   const [activeSlideLesson, setActiveSlideLesson] = useState(null);
   // Active CEFR certification exam level (null | 'a1'..'c2')
   const [activeExamLevel, setActiveExamLevel] = useState(null);
+  // Prévia local do certificado (somente em desenvolvimento local: import.meta.env.DEV)
+  const [devPreviewCertLevel, setDevPreviewCertLevel] = useState(null);
   // Plano & Validade do aluno (definidos no Admin via Oracle ATP)
   const [accessPlan, setAccessPlan] = useState('complete_c2');
   const [accessExpiresAt, setAccessExpiresAt] = useState('');
@@ -358,6 +400,8 @@ export default function StudentPage() {
       localStorage.setItem(`wise_cefr_certs_${user?.id || 'guest'}`, JSON.stringify(updated));
     } catch {}
     syncMetaToCloud({ certifications: updated });
+    soundEffects.playFanfare();
+    launchConfetti({ count: 100, duration: 2200 });
   };
   const [completedSlidesMap, setCompletedSlidesMap] = useState(() => {
     try {
@@ -388,6 +432,8 @@ export default function StudentPage() {
       localStorage.setItem(`wise_cefr_slides_done_${user?.id || 'guest'}`, JSON.stringify(updated));
     } catch {}
     syncMetaToCloud({ completedSlides: updated });
+    soundEffects.playSuccess();
+    launchConfetti({ count: 55, duration: 1500 });
     setActiveSlideLesson(null);
     setSelectedLessonId(lessonId);
     const firstPendingInLesson = assignedExercises.find(
@@ -795,6 +841,18 @@ export default function StudentPage() {
               </Box>
               <IconButton
                 size="small"
+                onClick={toggleSoundMuted}
+                title={soundMuted ? 'Ativar sons de feedback' : 'Silenciar sons'}
+                sx={{
+                  color: soundMuted ? 'text.secondary' : (isDark ? '#818cf8' : '#4f46e5'),
+                  border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.12)',
+                  borderRadius: 2,
+                }}
+              >
+                {soundMuted ? <VolumeOffRoundedIcon fontSize="small" /> : <VolumeUpRoundedIcon fontSize="small" />}
+              </IconButton>
+              <IconButton
+                size="small"
                 onClick={toggleThemeMode}
                 title={isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
                 sx={{
@@ -831,8 +889,18 @@ export default function StudentPage() {
           )}
 
           {loading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', py: 12 }}>
-              <CircularProgress size={34} />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <Skeleton variant="rounded" height={170} sx={{ borderRadius: 4 }} />
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <Skeleton variant="rounded" width={160} height={40} sx={{ borderRadius: 99 }} />
+                <Skeleton variant="rounded" width={140} height={40} sx={{ borderRadius: 99 }} />
+                <Skeleton variant="rounded" width={170} height={40} sx={{ borderRadius: 99 }} />
+              </Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }, gap: 2.25 }}>
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <Skeleton key={i} variant="rounded" height={224} sx={{ borderRadius: 4 }} />
+                ))}
+              </Box>
             </Box>
           ) : isAccessExpired ? (
             /* ==================== TELA DE ACESSO MENSAL VENCIDO ==================== */
@@ -875,6 +943,27 @@ export default function StudentPage() {
                 setShowPlacementTest(false);
                 handleOpenModule(lvlId);
               }}
+            />
+          ) : import.meta.env.DEV && devPreviewCertLevel ? (
+            /* ==================== PRÉVIA DO CERTIFICADO (APENAS EM DEV LOCAL) ==================== */
+            <CefrCertificateView
+              studentName={user?.name || 'Aluno WiseEnglish'}
+              isPreview
+              cert={{
+                level: devPreviewCertLevel.toUpperCase(),
+                score: 9.4,
+                date: new Date().toLocaleDateString('pt-BR'),
+                code: `WE-${devPreviewCertLevel.toUpperCase()}-2026-DEMO`,
+                skills: {
+                  grammar: 95,
+                  vocabulary: 92,
+                  reading: 94,
+                  listening: 90,
+                  writing: 96,
+                  speaking: 91,
+                },
+              }}
+              onBack={() => setDevPreviewCertLevel(null)}
             />
           ) : activeExamLevel ? (
             /* ==================== SIMULADO & CERTIFICADO CEFR ==================== */
@@ -1656,15 +1745,104 @@ export default function StudentPage() {
                 <VocabularyReadingHub />
               ) : activeTab === 'modules' ? (
                 <>
-                  {/* Grade dos 6 níveis CEFR com faixa colorida e anel circular */}
+                  {/* Faixa interativa: Expressão do Dia com áudio */}
+                  <Card
+                    sx={{
+                      p: { xs: 1.75, sm: 2.25 },
+                      mb: 2.5,
+                      borderRadius: 3.5,
+                      background: isDark
+                        ? 'linear-gradient(135deg, rgba(79, 70, 229, 0.14), rgba(16, 185, 129, 0.08))'
+                        : 'linear-gradient(135deg, #eef2ff 0%, #f0fdf4 100%)',
+                      border: isDark ? '1px solid rgba(129, 140, 248, 0.24)' : '1px solid rgba(79, 70, 229, 0.16)',
+                      display: 'flex',
+                      flexDirection: { xs: 'column', sm: 'row' },
+                      alignItems: { xs: 'flex-start', sm: 'center' },
+                      justifyContent: 'space-between',
+                      gap: 1.5,
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, flex: 1 }}>
+                      <Box
+                        sx={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: 2.5,
+                          flexShrink: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: 'linear-gradient(135deg, #4f46e5, #10b981)',
+                          color: '#ffffff',
+                          boxShadow: '0 6px 14px rgba(79, 70, 229, 0.25)',
+                        }}
+                      >
+                        <AutoAwesomeRoundedIcon sx={{ fontSize: 20 }} />
+                      </Box>
+                      <Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                          <Typography variant="caption" sx={{ fontWeight: 800, color: isDark ? '#a5b4fc' : '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                            Expressão do Dia
+                          </Typography>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                            “{dailyExpression.phrase}”
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            — {dailyExpression.pt}
+                          </Typography>
+                        </Box>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', fontStyle: 'italic', display: 'block', mt: 0.35 }}>
+                          Ex.: {dailyExpression.example}
+                        </Typography>
+                      </Box>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        startIcon={<VolumeUpRoundedIcon sx={{ fontSize: 16 }} />}
+                        onClick={() => speechService.speak(`${dailyExpression.phrase}. ${dailyExpression.example}`, 0.85)}
+                        sx={{
+                          borderRadius: 99,
+                          px: 1.75,
+                          bgcolor: '#4f46e5',
+                          color: '#ffffff',
+                          fontWeight: 700,
+                          '&:hover': { bgcolor: '#4338ca' },
+                        }}
+                      >
+                        Ouvir
+                      </Button>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() => setExprIndex((i) => (i + 1) % DAILY_EXPRESSIONS.length)}
+                        sx={{
+                          borderRadius: 99,
+                          px: 1.5,
+                          borderColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(79,70,229,0.28)',
+                          color: 'text.primary',
+                        }}
+                      >
+                        Outra
+                      </Button>
+                    </Box>
+                  </Card>
+
+                  {/* Grade dos 6 níveis CEFR com faixa colorida, entrada suave e anel circular */}
                   <Box
                     sx={{
                       display: 'grid',
                       gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
                       gap: 2.25,
+                      '@keyframes wiseCardIn': {
+                        '0%': { opacity: 0, transform: 'translateY(14px)' },
+                        '100%': { opacity: 1, transform: 'translateY(0)' },
+                      },
                     }}
                   >
-                    {CEFR_MODULES.map((mod) => {
+                    {CEFR_MODULES.map((mod, modIdx) => {
                       const isUnlocked = mod.unlocked && isModuleAllowedByPlan(mod.id);
                       const modLessons = CEFR_LESSONS_MAP[mod.id] || [];
                       const modExercises = assignedExercises.filter((p) => getCefrModuleForExercise(p) === mod.id);
@@ -1684,7 +1862,9 @@ export default function StudentPage() {
                             cursor: 'pointer',
                             opacity: isUnlocked ? 1 : 0.82,
                             borderTop: `4px solid ${isUnlocked ? mod.accent : '#94a3b8'}`,
-                            transition: 'transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease',
+                            animation: 'wiseCardIn 0.38s ease both',
+                            animationDelay: `${modIdx * 55}ms`,
+                            transition: 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease',
                             '&:hover': {
                               transform: 'translateY(-4px)',
                               boxShadow: isDark
@@ -1831,6 +2011,139 @@ export default function StudentPage() {
                       </Typography>
                     </Card>
                   </Box>
+
+                  {/* Galeria de Conquistas / Medalhas */}
+                  {(() => {
+                    const certsCount = Object.keys(certifications || {}).length;
+                    const slidesCount = Object.keys(completedSlidesMap || {}).length;
+                    const badges = [
+                      {
+                        id: 'first',
+                        emoji: '🚀',
+                        title: 'Primeiro Passo',
+                        desc: 'Concluiu sua 1ª atividade',
+                        unlocked: completedCount >= 1,
+                        progress: `${Math.min(completedCount, 1)}/1`,
+                        color: '#4f46e5',
+                      },
+                      {
+                        id: 'daily',
+                        emoji: '🎯',
+                        title: 'Meta Diária',
+                        desc: `Fez ${DAILY_GOAL} atividades no mesmo dia`,
+                        unlocked: dailyDoneCount >= DAILY_GOAL,
+                        progress: `${Math.min(dailyDoneCount, DAILY_GOAL)}/${DAILY_GOAL}`,
+                        color: '#10b981',
+                      },
+                      {
+                        id: 'slides',
+                        emoji: '🎬',
+                        title: 'Estudante Visual',
+                        desc: 'Completou slides de 3 lições',
+                        unlocked: slidesCount >= 3,
+                        progress: `${Math.min(slidesCount, 3)}/3`,
+                        color: '#0284c7',
+                      },
+                      {
+                        id: 'marathon',
+                        emoji: '⚡',
+                        title: 'Ritmo Forte',
+                        desc: 'Concluiu 10+ atividades',
+                        unlocked: completedCount >= 10,
+                        progress: `${Math.min(completedCount, 10)}/10`,
+                        color: '#7c3aed',
+                      },
+                      {
+                        id: 'streak',
+                        emoji: '🔥',
+                        title: 'Ofensiva 3+ Dias',
+                        desc: 'Estudou 3 dias seguidos',
+                        unlocked: streak >= 3,
+                        progress: `${Math.min(streak, 3)}/3d`,
+                        color: '#f59e0b',
+                      },
+                      {
+                        id: 'cert',
+                        emoji: '🏆',
+                        title: 'Certificado CEFR',
+                        desc: 'Aprovado em um Simulado Oficial',
+                        unlocked: certsCount >= 1,
+                        progress: `${Math.min(certsCount, 1)}/1`,
+                        color: '#d97706',
+                      },
+                    ];
+                    const unlockedTotal = badges.filter((b) => b.unlocked).length;
+
+                    return (
+                      <Card sx={{ p: 3 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <MilitaryTechRoundedIcon sx={{ color: '#4f46e5', fontSize: 22 }} />
+                            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                              Conquistas & Medalhas
+                            </Typography>
+                          </Box>
+                          <Chip
+                            size="small"
+                            label={`${unlockedTotal}/${badges.length} desbloqueadas`}
+                            sx={{
+                              fontWeight: 700,
+                              bgcolor: 'rgba(79, 70, 229, 0.12)',
+                              color: isDark ? '#a5b4fc' : '#4f46e5',
+                            }}
+                          />
+                        </Box>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)' }, gap: 1.5 }}>
+                          {badges.map((b) => (
+                            <Box
+                              key={b.id}
+                              sx={{
+                                p: 1.75,
+                                borderRadius: 3,
+                                textAlign: 'center',
+                                bgcolor: b.unlocked
+                                  ? isDark
+                                    ? `${b.color}22`
+                                    : `${b.color}0f`
+                                  : isDark
+                                  ? 'rgba(255,255,255,0.03)'
+                                  : '#f8fafc',
+                                border: b.unlocked
+                                  ? `1.5px solid ${b.color}66`
+                                  : '1px dashed',
+                                borderColor: b.unlocked ? `${b.color}66` : 'divider',
+                                opacity: b.unlocked ? 1 : 0.62,
+                                transition: 'transform 0.18s ease',
+                                '&:hover': b.unlocked ? { transform: 'translateY(-2px)' } : {},
+                              }}
+                            >
+                              <Typography sx={{ fontSize: '1.75rem', lineHeight: 1.1, filter: b.unlocked ? 'none' : 'grayscale(1)' }}>
+                                {b.emoji}
+                              </Typography>
+                              <Typography variant="subtitle2" sx={{ fontWeight: 800, mt: 0.75, fontSize: '0.84rem', color: 'text.primary' }}>
+                                {b.title}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3, mt: 0.25 }}>
+                                {b.desc}
+                              </Typography>
+                              <Chip
+                                size="small"
+                                label={b.unlocked ? 'Conquistada ✓' : b.progress}
+                                sx={{
+                                  mt: 1,
+                                  height: 20,
+                                  fontSize: '0.65rem',
+                                  fontWeight: 800,
+                                  bgcolor: b.unlocked ? b.color : isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)',
+                                  color: b.unlocked ? '#ffffff' : 'text.secondary',
+                                }}
+                              />
+                            </Box>
+                          ))}
+                        </Box>
+                      </Card>
+                    );
+                  })()}
 
                   {/* Competências por Habilidade (do Teste de Nivelamento ou Certificado) */}
                   {(() => {
@@ -2010,11 +2323,28 @@ export default function StudentPage() {
                           Meus Certificados CEFR (A1 → C2)
                         </Typography>
                       </Box>
-                      <Chip
-                        size="small"
-                        label={`${Object.keys(certifications || {}).length}/6 conquistados`}
-                        sx={{ fontWeight: 700, bgcolor: 'rgba(245,158,11,0.14)', color: isDark ? '#fcd34d' : '#b45309' }}
-                      />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                        {import.meta.env.DEV && (
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            onClick={() => setDevPreviewCertLevel('a1')}
+                            sx={{
+                              borderColor: 'rgba(245, 158, 11, 0.5)',
+                              color: isDark ? '#fcd34d' : '#b45309',
+                              fontWeight: 700,
+                              fontSize: '0.74rem',
+                            }}
+                          >
+                            👀 Prévia do Certificado (DEV)
+                          </Button>
+                        )}
+                        <Chip
+                          size="small"
+                          label={`${Object.keys(certifications || {}).length}/6 conquistados`}
+                          sx={{ fontWeight: 700, bgcolor: 'rgba(245,158,11,0.14)', color: isDark ? '#fcd34d' : '#b45309' }}
+                        />
+                      </Box>
                     </Box>
                     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
                       {CEFR_MODULES.map((mod) => {
