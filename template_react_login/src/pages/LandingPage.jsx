@@ -45,43 +45,60 @@ const WHATSAPP_NUMBER = '5581995126839';
 
 const PLANS = [
   {
-    id: 'plataforma',
-    badge: 'Mais escolhido',
-    title: 'Plataforma Completa',
-    subtitle: 'Estude no seu ritmo com acesso total a todos os recursos.',
-    price: '29,90',
+    id: 'essential_b1',
+    badge: 'Para começar',
+    title: 'Essencial (A1 → B1)',
+    subtitle: 'Ideal para sair do zero até conversar no nível intermediário.',
+    price: '15,00',
     period: '/mês',
-    dailyNote: 'Menos de R$ 1,00 por dia',
-    highlight: true,
-    cta: 'Quero assinar por R$ 29,90/mês',
+    dailyNote: 'R$ 0,50 por dia',
+    highlight: false,
+    cta: 'Quero o Essencial (R$ 15/mês)',
     features: [
-      'Acesso completo aos 6 níveis CEFR (A1 → C2)',
-      '48 lições com slides ilustrados e áudio nativo',
-      'Banco com 420 atividades interativas em 7 formatos',
-      'Teste de Nivelamento Adaptativo (modelo Cambridge)',
-      'Simulados completos com Certificado por nível',
-      '30 textos longos com 150 questões de interpretação',
-      'Vocabulário de viagem, cotidiano e chat Roleplay',
-      'Caderno de Erros inteligente e Meta Diária',
+      'Acesso completo aos níveis A1, A2 e B1',
+      '24 lições com slides ilustrados e áudio nativo',
+      '210 atividades interativas em 7 formatos',
+      'Teste de Nivelamento Adaptativo (Cambridge)',
+      'Simulados e Certificados dos níveis A1, A2 e B1',
+      'Textos de interpretação, vocabulário e Caderno de Erros',
     ],
   },
   {
-    id: 'ao-vivo',
-    badge: 'Curso e Mentoria',
-    title: 'Plataforma + Aulas ao Vivo',
-    subtitle: 'Acelere sua fala com encontros semanais e acompanhamento próximo.',
-    price: '149,90',
+    id: 'complete_c2',
+    badge: 'Mais escolhido',
+    title: 'Completo (A1 → C2)',
+    subtitle: 'Por só +R$ 5, libere todos os 6 níveis e 420 atividades por 1 mês.',
+    price: '20,00',
     period: '/mês',
-    dailyNote: 'Tudo da plataforma + professor',
+    dailyNote: 'Só +R$ 5 libera até o C2',
+    highlight: true,
+    cta: 'Quero o Completo (R$ 20/mês)',
+    features: [
+      'Acesso total aos 6 níveis CEFR (A1 → C2)',
+      '48 lições com slides ilustrados e áudio nativo',
+      'Banco completo com 420 atividades em 7 formatos',
+      'Teste de Nivelamento Adaptativo (Cambridge)',
+      'Simulados e Certificados do A1 até o C2',
+      '30 textos longos (150 questões) + Roleplay + Caderno de Erros',
+    ],
+  },
+  {
+    id: 'live_classes',
+    badge: 'Curso e Mentoria',
+    title: 'Completo + Aulas ao Vivo',
+    subtitle: 'Acelere sua fala com professor ao vivo e acompanhamento semanal.',
+    price: '250,00',
+    period: '/mês',
+    dailyNote: '2 aulas/semana (8 aulas/mês)',
     highlight: false,
     cta: 'Quero com Aulas ao Vivo',
     features: [
-      'Tudo o que está incluso no Plano Plataforma Completa',
-      'Aulas ao vivo semanais focadas em conversação',
+      'Tudo do Plano Completo (A1 → C2) incluso',
+      '2 aulas ao vivo por semana durante o mês (8 aulas/mês)',
+      'Foco total em conversação, pronúncia e fluência',
       'Correção personalizada de Writing e pronúncia',
       'Plano de estudo guiado conforme seu objetivo',
-      'Registro de frequência e feedback de evolução',
-      'Suporte direto para dúvidas entre as aulas',
+      'Frequência acompanhada direto na plataforma',
     ],
   },
 ];
@@ -131,16 +148,16 @@ const FAQS = [
     a: 'Sim! O Nível A1 começa do zero absoluto (Verbo To Be, pronomes, saudações, rotina e vocabulário básico) com explicações em português, slides ilustrados e áudio devagar.',
   },
   {
-    q: 'O que exatamente está incluso no plano de R$ 29,90/mês?',
-    a: 'Você recebe acesso ilimitado a toda a trilha CEFR (A1 ao C2): 48 lições, 420 atividades interativas, Teste de Nivelamento, simulados com certificado, 30 textos longos, vocabulário de situações reais, roleplay e Caderno de Erros.',
+    q: 'Qual a diferença entre os planos de R$ 15, R$ 20 e R$ 250?',
+    a: 'O Essencial (R$ 15/mês) libera toda a base do A1 até o B1 (24 lições e 210 atividades). O Completo (R$ 20/mês) libera todos os 6 níveis do A1 ao C2 (48 lições e 420 atividades) por 30 dias. Já o plano de R$ 250/mês inclui a plataforma completa (A1–C2) + 2 aulas ao vivo por semana durante o mês (8 aulas/mês) com professor.',
   },
   {
     q: 'Posso estudar pelo celular e pelo computador?',
     a: 'Sim! A WiseEnglish funciona direto no navegador do celular, tablet ou computador, e ainda permite instalar como aplicativo na tela inicial.',
   },
   {
-    q: 'Qual a diferença entre o plano de R$ 29,90 e o com Aulas ao Vivo?',
-    a: 'No plano de R$ 29,90 você estuda de forma 100% independente na plataforma. No plano com Aulas ao Vivo você tem tudo isso mais encontros semanais com professor, correção individual de redação/pronúncia e acompanhamento próximo.',
+    q: 'Como funciona a liberação do meu acesso após o pagamento?',
+    a: 'Assim que o pagamento é confirmado no WhatsApp (PIX ou Cartão), seu usuário, senha e plano escolhido são liberados na hora com validade de 30 dias — e você pode renovar ou fazer upgrade de plano quando quiser.',
   },
   {
     q: 'Tem fidelidade ou multa para cancelar?',
@@ -396,7 +413,7 @@ export default function LandingPage() {
                     WebkitTextFillColor: 'transparent',
                   }}
                 >
-                  por menos de R$ 1 por dia.
+                  a partir de R$ 15 por mês.
                 </Box>
               </Typography>
 
@@ -421,7 +438,7 @@ export default function LandingPage() {
                   variant="contained"
                   size="large"
                   endIcon={<ArrowForwardRoundedIcon />}
-                  onClick={() => handleOpenEnroll(PLANS[0])}
+                  onClick={() => scrollTo('planos')}
                   sx={{
                     px: 3.25,
                     py: 1.45,
@@ -432,7 +449,7 @@ export default function LandingPage() {
                     '&:hover': { filter: 'brightness(1.06)', transform: 'translateY(-1px)' },
                   }}
                 >
-                  Começar por R$ 29,90/mês
+                  Ver planos a partir de R$ 15/mês
                 </Button>
                 <Button
                   variant="outlined"
@@ -525,12 +542,17 @@ export default function LandingPage() {
                   return (
                     <Box
                       key={opt}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setDemoAnswer(opt)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') setDemoAnswer(opt);
+                      }}
                       sx={{
-                        py: 1.15,
+                        py: 1.2,
                         px: 1.5,
                         borderRadius: 2.5,
-                        bgcolor: bg,
+                        bgcolor: demoAnswer ? bg : '#ffffff',
                         border: `1.5px solid ${border}`,
                         color,
                         fontWeight: chosen || (demoAnswer && isCorrect) ? 800 : 600,
@@ -539,13 +561,27 @@ export default function LandingPage() {
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         cursor: 'pointer',
+                        boxShadow: demoAnswer ? 'none' : '0 2px 8px rgba(15,23,42,0.05)',
                         transition: 'all 0.15s ease',
-                        '&:hover': { borderColor: demoAnswer ? border : '#4F46E5' },
+                        '&:hover': {
+                          borderColor: demoAnswer ? border : '#4F46E5',
+                          bgcolor: demoAnswer ? bg : 'rgba(79,70,229,0.05)',
+                        },
                       }}
                     >
                       <span>{opt}</span>
-                      {demoAnswer && isCorrect && <span>✓</span>}
-                      {demoAnswer && chosen && !isCorrect && <span>✗</span>}
+                      {demoAnswer ? (
+                        isCorrect ? <span>✓</span> : chosen ? <span>✗</span> : null
+                      ) : (
+                        <Box
+                          sx={{
+                            width: 15,
+                            height: 15,
+                            borderRadius: '50%',
+                            border: '2px solid rgba(79, 70, 229, 0.35)',
+                          }}
+                        />
+                      )}
                     </Box>
                   );
                 })}
@@ -560,16 +596,21 @@ export default function LandingPage() {
                     border: `1px solid ${demoIsRight ? 'rgba(16, 185, 129, 0.35)' : 'rgba(217, 119, 6, 0.35)'}`,
                   }}
                 >
-                  <Typography variant="caption" sx={{ fontWeight: 800, color: demoIsRight ? '#065F46' : '#92400E', display: 'block' }}>
-                    {demoIsRight ? 'Acertou! Assim funciona na plataforma:' : 'Por que errei?'}
-                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                    <Typography variant="caption" sx={{ fontWeight: 800, color: demoIsRight ? '#065F46' : '#92400E' }}>
+                      {demoIsRight ? 'Acertou! Assim funciona na plataforma:' : 'Por que errei?'}
+                    </Typography>
+                    <Button size="small" onClick={() => setDemoAnswer('')} sx={{ minWidth: 'auto', py: 0, px: 0.75, fontSize: '0.7rem' }}>
+                      Testar outra
+                    </Button>
+                  </Box>
                   <Typography variant="body2" sx={{ color: demoIsRight ? '#065F46' : '#78350F', fontSize: '0.82rem', mt: 0.25 }}>
                     {DEMO_QUESTION.explanation}
                   </Typography>
                 </Box>
               ) : (
-                <Typography variant="caption" sx={{ color: '#64748B', display: 'block', textAlign: 'center', mb: 0.5 }}>
-                  Clique em uma opção acima para testar o feedback imediato!
+                <Typography variant="caption" sx={{ color: '#4F46E5', fontWeight: 700, display: 'block', textAlign: 'center', mb: 0.5 }}>
+                  👆 Toque em uma das 4 opções acima para ver o feedback imediato!
                 </Typography>
               )}
 
@@ -767,26 +808,26 @@ export default function LandingPage() {
         </Box>
 
         {/* ── 6. PLANOS E PREÇOS ───────────────────────────────────────── */}
-        <Box id="planos" sx={{ maxWidth: 1020, mx: 'auto', px: { xs: 2, sm: 3 }, py: { xs: 7, md: 10 } }}>
-          <Box sx={{ textAlign: 'center', maxWidth: 620, mx: 'auto', mb: 5 }}>
+        <Box id="planos" sx={{ maxWidth: 1120, mx: 'auto', px: { xs: 2, sm: 3 }, py: { xs: 7, md: 10 } }}>
+          <Box sx={{ textAlign: 'center', maxWidth: 660, mx: 'auto', mb: 5 }}>
             <Chip
               label="INVISTA NO SEU INGLÊS"
               size="small"
               sx={{ mb: 1.5, fontWeight: 800, bgcolor: 'rgba(245, 158, 11, 0.14)', color: '#B45309' }}
             />
             <Typography variant="h4" sx={{ fontSize: { xs: '1.75rem', sm: '2.25rem' }, letterSpacing: '-0.025em', mb: 1.25 }}>
-              Escolha como prefere aprender
+              Escolha o plano ideal para o seu momento
             </Typography>
             <Typography variant="body1" sx={{ color: '#475569' }}>
-              Comece hoje estudando no seu ritmo por <strong>R$ 29,90/mês</strong> — ou turbine sua evolução com aulas ao vivo.
+              Comece por <strong>R$ 15/mês (A1 → B1)</strong>, libere tudo até o C2 por <strong>R$ 20/mês</strong> ou estude com <strong>2 aulas ao vivo por semana</strong>.
             </Typography>
           </Box>
 
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
-              gap: 3,
+              gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
+              gap: 2.5,
               alignItems: 'stretch',
             }}
           >
@@ -952,7 +993,7 @@ export default function LandingPage() {
                 variant="contained"
                 size="large"
                 endIcon={<ArrowForwardRoundedIcon />}
-                onClick={() => handleOpenEnroll(PLANS[0])}
+                onClick={() => handleOpenEnroll(PLANS[1])}
                 sx={{
                   px: 3.5,
                   py: 1.4,
@@ -962,7 +1003,7 @@ export default function LandingPage() {
                   '&:hover': { filter: 'brightness(1.06)' },
                 }}
               >
-                Começar agora (R$ 29,90/mês)
+                Começar agora (A1–C2 por R$ 20/mês)
               </Button>
               <Button
                 variant="outlined"

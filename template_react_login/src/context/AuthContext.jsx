@@ -15,8 +15,14 @@ export function AuthProvider({ children }) {
 
     if (storedToken && storedUser) {
       try {
+        const parsedUser = JSON.parse(storedUser);
         setToken(storedToken);
-        setUser(JSON.parse(storedUser));
+        setUser(parsedUser);
+        // Garante sincronia no sessionStorage ao abrir uma nova aba
+        if (!sessionStorage.getItem('token')) {
+          sessionStorage.setItem('token', storedToken);
+          sessionStorage.setItem('user', storedUser);
+        }
       } catch (e) {
         console.error("Error parsing stored user data:", e);
       }
@@ -46,7 +52,9 @@ export function AuthProvider({ children }) {
     setUser(userData);
     setToken(authToken);
 
-    if (rememberMe) {
+    // Sessão Admin não persiste em localStorage para evitar exposição em PCs compartilhados
+    const shouldPersist = rememberMe && userData?.role !== 'admin';
+    if (shouldPersist) {
       localStorage.setItem('token', authToken);
       localStorage.setItem('user', JSON.stringify(userData));
       localStorage.setItem('remember_me', 'true');

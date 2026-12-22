@@ -128,6 +128,32 @@ const TYPE_LABELS = {
   text: 'Leitura',
 };
 
+const ACCESS_PLANS = {
+  essential_b1: { label: 'Essencial A1–B1 (R$ 15/mês)', short: 'Essencial A1–B1', color: '#0284c7' },
+  complete_c2: { label: 'Completo A1–C2 (R$ 20/mês)', short: 'Completo A1–C2', color: '#14b8a6' },
+  live_classes: { label: 'Aulas ao Vivo + Completo (R$ 250/mês)', short: 'Aulas ao Vivo', color: '#f59e0b' },
+};
+
+function addDaysIso(days = 30, baseDateStr = '') {
+  const base = baseDateStr ? new Date(`${baseDateStr}T12:00:00`) : new Date();
+  const validBase = Number.isNaN(base.getTime()) ? new Date() : base;
+  const start = validBase > new Date() ? validBase : new Date();
+  start.setDate(start.getDate() + days);
+  return start.toISOString().split('T')[0];
+}
+
+function getDaysRemaining(dateStr) {
+  if (!dateStr) return null;
+  const exp = new Date(`${dateStr}T23:59:59`);
+  if (Number.isNaN(exp.getTime())) return null;
+  return Math.ceil((exp.getTime() - Date.now()) / 86400000);
+}
+
+function generateReadablePassword() {
+  const digits = Math.floor(1000 + Math.random() * 9000);
+  return `Wise#${digits}`;
+}
+
 const JSON_TEMPLATES = {
   quiz: `{
   "title": "Quiz: Present Simple",
@@ -201,12 +227,15 @@ export default function AdminPage() {
   const [openStudentDialog, setOpenStudentDialog] = useState(false);
   const [editStudentId, setEditStudentId] = useState(null);
   const [editEnrollmentId, setEditEnrollmentId] = useState(null);
+  const [createdCredentials, setCreatedCredentials] = useState(null);
   const [studentForm, setStudentForm] = useState({
     name: '',
     email: '',
     password: '',
     planId: '',
     studentLevel: 'Beginner',
+    accessPlan: 'complete_c2',
+    accessExpiresAt: addDaysIso(30),
     pricePerClass: 0,
     classesPerWeek: 1,
     lessonDescription: '',
@@ -314,9 +343,11 @@ export default function AdminPage() {
     setStudentForm({
       name: '',
       email: '',
-      password: '',
+      password: generateReadablePassword(),
       planId: plans[0]?.id || '',
       studentLevel: 'Beginner',
+      accessPlan: 'complete_c2',
+      accessExpiresAt: addDaysIso(30),
       pricePerClass: 0,
       classesPerWeek: 1,
       lessonDescription: '',
@@ -335,6 +366,8 @@ export default function AdminPage() {
       password: '',
       planId: enrollment?.planId || plans[0]?.id || '',
       studentLevel: enrollment?.studentLevel || 'Beginner',
+      accessPlan: student.accessPlan || 'complete_c2',
+      accessExpiresAt: student.accessExpiresAt || '',
       pricePerClass: enrollment?.pricePerClass || 0,
       classesPerWeek: enrollment?.classesPerWeek || 1,
       lessonDescription: enrollment?.lessonDescription || '',
@@ -343,6 +376,21 @@ export default function AdminPage() {
         : new Date().toISOString().split('T')[0],
     });
     setOpenStudentDialog(true);
+  };
+
+  const handleRenewStudent30Days = async (student) => {
+    try {
+      setError('');
+      const nextExp = addDaysIso(30, student.accessExpiresAt || '');
+      await apiClient.put(`/student-meta/${student.id}`, {
+        accessPlan: student.accessPlan || 'complete_c2',
+        accessExpiresAt: nextExp,
+      });
+      flashNotice(`Acesso de ${student.name} renovado até ${new Date(`${nextExp}T12:00:00`).toLocaleDateString('pt-BR')}.`);
+      await loadAll();
+    } catch (err) {
+      setError('Erro ao renovar acesso: ' + (err.response?.data?.error || err.message));
+    }
   };
 
   const handleSaveStudent = async () => {
@@ -362,7 +410,11 @@ export default function AdminPage() {
             startDate: studentForm.startDate,
           });
         }
-        flashNotice('Aluno atualizado com sucesso.');
+        await apiClient.put(`/student-meta/${editStudentId}`, {
+          accessPlan: studentForm.accessPlan || 'complete_c2',
+          accessExpiresAt: studentForm.accessExpiresAt || '',
+        });
+        flashNotice('Aluno e plano atualizados com sucesso.');
       } else {
         let selectedPlanId = studentForm.planId;
         if (!selectedPlanId && plans.length === 0) {
@@ -378,9 +430,10 @@ export default function AdminPage() {
           password: studentForm.password,
           role: 'student',
         });
+        const newUserId = userRes.data.user.id;
 
         await apiClient.post('/enrollments', {
-          userId: userRes.data.user.id,
+          userId: newUserId,
           planId: parseInt(selectedPlanId, 10),
           studentLevel: studentForm.studentLevel,
           pricePerClass: parseFloat(studentForm.pricePerClass) || 0,
@@ -388,7 +441,19 @@ export default function AdminPage() {
           lessonDescription: studentForm.lessonDescription,
           startDate: studentForm.startDate,
         });
-        flashNotice('Aluno cadastrado com sucesso.');
+        await apiClient.put(`/student-meta/${newUserId}`, {
+          accessPlan: studentForm.accessPlan || 'complete_c2',
+          accessExpiresAt: studentForm.accessExpiresAt || '',
+        });
+
+        setCreatedCredentials({
+          name: studentForm.name,
+          email: studentForm.email,
+          password: studentForm.password,
+          planLabel: ACCESS_PLANS[studentForm.accessPlan]?.label || 'Completo A1–C2',
+          expiresAt: studentForm.accessExpiresAt,
+        });
+        flashNotice('Aluno cadastrado e plano ativado com sucesso.');
       }
       setOpenStudentDialog(false);
       await loadAll();
@@ -783,7 +848,7 @@ export default function AdminPage() {
                         <TableRow>
                           <TableCell sx={{ color: '#94a3b8', fontWeight: 600 }}>Nome</TableCell>
                           <TableCell sx={{ color: '#94a3b8', fontWeight: 600 }}>E-mail</TableCell>
-                          <TableCell sx={{ color: '#94a3b8', fontWeight: 600 }}>Nível</TableCell>
+                          <TableCell sx={{ color: '#94a3b8', fontWeight: 600 }}>Plano & Validade</TableCell>
                           <TableCell align="right" sx={{ color: '#94a3b8', fontWeight: 600 }}>Ações</TableCell>
                         </TableRow>
                       </TableHead>
@@ -796,19 +861,69 @@ export default function AdminPage() {
                           </TableRow>
                         ) : (
                           filteredStudents.map((st) => {
-                            const enr = enrollments.find((e) => e.userId === st.id);
+                            const planMeta = ACCESS_PLANS[st.accessPlan] || ACCESS_PLANS.complete_c2;
+                            const daysLeft = getDaysRemaining(st.accessExpiresAt);
                             return (
                               <TableRow key={st.id} hover>
                                 <TableCell sx={{ fontWeight: 600 }}>{st.name}</TableCell>
                                 <TableCell sx={{ color: '#94a3b8' }}>{st.email}</TableCell>
                                 <TableCell>
-                                  <Chip
-                                    size="small"
-                                    label={enr?.studentLevel || 'Beginner'}
-                                    sx={{ bgcolor: 'rgba(255,255,255,0.06)', color: '#cbd5e1', fontSize: '0.75rem' }}
-                                  />
+                                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
+                                    <Chip
+                                      size="small"
+                                      label={planMeta.short}
+                                      sx={{
+                                        bgcolor: `${planMeta.color}22`,
+                                        color: planMeta.color,
+                                        fontWeight: 700,
+                                        fontSize: '0.72rem',
+                                      }}
+                                    />
+                                    <Chip
+                                      size="small"
+                                      label={
+                                        daysLeft === null
+                                          ? 'Sem venc.'
+                                          : daysLeft < 0
+                                          ? 'Expirado'
+                                          : `${daysLeft}d`
+                                      }
+                                      sx={{
+                                        bgcolor:
+                                          daysLeft !== null && daysLeft < 0
+                                            ? 'rgba(248,113,113,0.16)'
+                                            : daysLeft !== null && daysLeft <= 5
+                                            ? 'rgba(245,158,11,0.16)'
+                                            : 'rgba(255,255,255,0.06)',
+                                        color:
+                                          daysLeft !== null && daysLeft < 0
+                                            ? '#fca5a5'
+                                            : daysLeft !== null && daysLeft <= 5
+                                            ? '#fcd34d'
+                                            : '#cbd5e1',
+                                        fontSize: '0.72rem',
+                                        fontWeight: 700,
+                                      }}
+                                    />
+                                  </Box>
                                 </TableCell>
                                 <TableCell align="right">
+                                  <Button
+                                    size="small"
+                                    variant="outlined"
+                                    onClick={() => handleRenewStudent30Days(st)}
+                                    sx={{
+                                      mr: 0.75,
+                                      minWidth: 'auto',
+                                      px: 1.1,
+                                      fontSize: '0.72rem',
+                                      borderColor: 'rgba(20,184,166,0.35)',
+                                      color: '#5eead4',
+                                    }}
+                                    title="Renovar acesso por +30 dias"
+                                  >
+                                    +30d
+                                  </Button>
                                   <Button
                                     size="small"
                                     startIcon={<AssignmentRoundedIcon fontSize="small" />}
@@ -1070,7 +1185,7 @@ export default function AdminPage() {
 
         {/* ==================== DIALOG: CRIAR / EDITAR ALUNO ==================== */}
         <Dialog open={openStudentDialog} onClose={() => setOpenStudentDialog(false)} maxWidth="sm" fullWidth>
-          <DialogTitle sx={{ fontWeight: 700 }}>{editStudentId ? 'Editar aluno' : 'Novo aluno'}</DialogTitle>
+          <DialogTitle sx={{ fontWeight: 700 }}>{editStudentId ? 'Editar aluno e plano' : 'Novo aluno'}</DialogTitle>
           <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '12px !important' }}>
             <TextField
               label="Nome completo"
@@ -1079,35 +1194,102 @@ export default function AdminPage() {
               onChange={(e) => setStudentForm({ ...studentForm, name: e.target.value })}
             />
             <TextField
-              label="E-mail"
+              label="E-mail de acesso"
               type="email"
               fullWidth
               value={studentForm.email}
               onChange={(e) => setStudentForm({ ...studentForm, email: e.target.value })}
             />
-            <TextField
-              label={editStudentId ? 'Nova senha (opcional)' : 'Senha'}
-              type="password"
-              fullWidth
-              value={studentForm.password}
-              onChange={(e) => setStudentForm({ ...studentForm, password: e.target.value })}
-            />
-            <FormControl fullWidth size="small">
-              <InputLabel>Nível</InputLabel>
-              <Select
-                label="Nível"
-                value={studentForm.studentLevel}
-                onChange={(e) => setStudentForm({ ...studentForm, studentLevel: e.target.value })}
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+              <TextField
+                label={editStudentId ? 'Nova senha (opcional)' : 'Senha de acesso'}
+                type="text"
+                fullWidth
+                value={studentForm.password}
+                onChange={(e) => setStudentForm({ ...studentForm, password: e.target.value })}
+              />
+              <Button
+                variant="outlined"
+                onClick={() => setStudentForm({ ...studentForm, password: generateReadablePassword() })}
+                sx={{ height: 54, flexShrink: 0, borderColor: 'rgba(20,184,166,0.45)', color: '#5eead4' }}
               >
-                <MenuItem value="Beginner">Beginner</MenuItem>
-                <MenuItem value="Intermediate">Intermediate</MenuItem>
-                <MenuItem value="Advanced">Advanced</MenuItem>
+                Gerar senha
+              </Button>
+            </Box>
+            <FormControl fullWidth size="small">
+              <InputLabel>Plano contratado</InputLabel>
+              <Select
+                label="Plano contratado"
+                value={studentForm.accessPlan}
+                onChange={(e) => setStudentForm({ ...studentForm, accessPlan: e.target.value })}
+              >
+                {Object.entries(ACCESS_PLANS).map(([k, info]) => (
+                  <MenuItem key={k} value={k}>
+                    {info.label}
+                  </MenuItem>
+                ))}
               </Select>
             </FormControl>
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+              <TextField
+                label="Válido até"
+                type="date"
+                size="small"
+                InputLabelProps={{ shrink: true }}
+                value={studentForm.accessExpiresAt}
+                onChange={(e) => setStudentForm({ ...studentForm, accessExpiresAt: e.target.value })}
+                sx={{ flex: 1, minWidth: 160 }}
+              />
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => setStudentForm({ ...studentForm, accessExpiresAt: addDaysIso(30) })}
+                sx={{ borderColor: 'rgba(20,184,166,0.4)', color: '#5eead4' }}
+              >
+                +30 dias
+              </Button>
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => setStudentForm({ ...studentForm, accessExpiresAt: '' })}
+                sx={{ borderColor: 'rgba(255,255,255,0.16)', color: '#94a3b8' }}
+              >
+                Sem limite
+              </Button>
+            </Box>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2.5 }}>
             <Button onClick={() => setOpenStudentDialog(false)} sx={{ color: '#94a3b8' }}>Cancelar</Button>
-            <Button variant="contained" onClick={handleSaveStudent}>Salvar</Button>
+            <Button variant="contained" onClick={handleSaveStudent}>Salvar aluno</Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* ==================== DIALOG: CREDENCIAIS CRIADAS (COPIAR PRO WHATSAPP) ==================== */}
+        <Dialog open={Boolean(createdCredentials)} onClose={() => setCreatedCredentials(null)} maxWidth="xs" fullWidth>
+          <DialogTitle sx={{ fontWeight: 700 }}>Acesso liberado! 🎉</DialogTitle>
+          <DialogContent>
+            {createdCredentials && (
+              <Box sx={{ p: 2, borderRadius: 2.5, bgcolor: 'rgba(8,12,18,0.75)', border: '1px solid rgba(20,184,166,0.3)' }}>
+                <Typography variant="body2" sx={{ color: '#e2e8f0', whiteSpace: 'pre-line', lineHeight: 1.7 }}>
+                  {`Olá, ${createdCredentials.name}! Seu acesso à WiseEnglish foi liberado:\n\n🔗 Link: ${window.location.origin}/login\n📧 E-mail: ${createdCredentials.email}\n🔑 Senha: ${createdCredentials.password}\n📦 Plano: ${createdCredentials.planLabel}${createdCredentials.expiresAt ? `\n📅 Válido até: ${new Date(`${createdCredentials.expiresAt}T12:00:00`).toLocaleDateString('pt-BR')}` : ''}`}
+                </Typography>
+              </Box>
+            )}
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2.5 }}>
+            <Button onClick={() => setCreatedCredentials(null)} sx={{ color: '#94a3b8' }}>Fechar</Button>
+            <Button
+              variant="contained"
+              onClick={() => {
+                if (!createdCredentials) return;
+                const text = `Olá, ${createdCredentials.name}! Seu acesso à WiseEnglish foi liberado:\n\n🔗 Link: ${window.location.origin}/login\n📧 E-mail: ${createdCredentials.email}\n🔑 Senha: ${createdCredentials.password}\n📦 Plano: ${createdCredentials.planLabel}${createdCredentials.expiresAt ? `\n📅 Válido até: ${new Date(`${createdCredentials.expiresAt}T12:00:00`).toLocaleDateString('pt-BR')}` : ''}`;
+                navigator.clipboard?.writeText(text);
+                flashNotice('Mensagem de acesso copiada para colar no WhatsApp!');
+                setCreatedCredentials(null);
+              }}
+            >
+              Copiar pro WhatsApp
+            </Button>
           </DialogActions>
         </Dialog>
 

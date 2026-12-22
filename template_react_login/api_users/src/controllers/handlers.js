@@ -150,12 +150,23 @@ export const signIn = async (req, res) => {
 export const getAllUsers = async (req, res) => {
   try {
     const rows = await executeOracleSql(
-      'SELECT ID, EMAIL, NAME, AGE, USERNAME, ROLE, COINS, STREAK, LAST_LOGIN, LAST_ACTIVITY, CREATED_AT FROM ENG_USERS ORDER BY ID ASC'
+      `SELECT u.ID, u.EMAIL, u.NAME, u.AGE, u.USERNAME, u.ROLE, u.COINS, u.STREAK,
+              u.LAST_LOGIN, u.LAST_ACTIVITY, u.CREATED_AT, m.META_JSON
+       FROM ENG_USERS u
+       LEFT JOIN ENG_STUDENT_META m ON m.USER_ID = u.ID
+       ORDER BY u.ID ASC`
     );
     const users = rows.map((r) => {
       const u = mapUserRow(r);
       delete u.password;
       delete u.activeToken;
+      let parsedMeta = {};
+      try {
+        const raw = col(r, 'META_JSON');
+        if (raw) parsedMeta = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      } catch {}
+      u.accessPlan = parsedMeta.accessPlan || 'complete_c2';
+      u.accessExpiresAt = parsedMeta.accessExpiresAt || '';
       return u;
     });
     return res.json(users);
@@ -948,6 +959,8 @@ export const getStudentMeta = async (req, res) => {
         completedSlides: {},
         certifications: {},
         mistakeBook: [],
+        accessPlan: 'complete_c2',
+        accessExpiresAt: '',
       });
     }
 
@@ -964,6 +977,8 @@ export const getStudentMeta = async (req, res) => {
       completedSlides: parsed.completedSlides || {},
       certifications: parsed.certifications || {},
       mistakeBook: Array.isArray(parsed.mistakeBook) ? parsed.mistakeBook : [],
+      accessPlan: parsed.accessPlan || 'complete_c2',
+      accessExpiresAt: parsed.accessExpiresAt || '',
       updatedAt: rows[0].updated_at ?? rows[0].UPDATED_AT ?? null,
     });
   } catch (err) {
@@ -994,6 +1009,7 @@ export const saveStudentMeta = async (req, res) => {
     }
 
     const incoming = req.body || {};
+    const isAdmin = req.user?.role === 'admin';
     const merged = {
       placementLevel: incoming.placementLevel !== undefined ? incoming.placementLevel : (current.placementLevel || ''),
       placementSkills: incoming.placementSkills !== undefined ? incoming.placementSkills : (current.placementSkills || null),
@@ -1002,6 +1018,12 @@ export const saveStudentMeta = async (req, res) => {
       mistakeBook: Array.isArray(incoming.mistakeBook)
         ? incoming.mistakeBook.slice(0, 60)
         : (Array.isArray(current.mistakeBook) ? current.mistakeBook : []),
+      accessPlan: isAdmin && incoming.accessPlan !== undefined
+        ? String(incoming.accessPlan)
+        : (current.accessPlan || 'complete_c2'),
+      accessExpiresAt: isAdmin && incoming.accessExpiresAt !== undefined
+        ? String(incoming.accessExpiresAt)
+        : (current.accessExpiresAt || ''),
     };
 
     const metaJson = JSON.stringify(merged);
