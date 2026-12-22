@@ -45,6 +45,8 @@ import VolumeUpRoundedIcon from '@mui/icons-material/VolumeUpRounded';
 import VolumeOffRoundedIcon from '@mui/icons-material/VolumeOffRounded';
 import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import MilitaryTechRoundedIcon from '@mui/icons-material/MilitaryTechRounded';
+import RecordVoiceOverRoundedIcon from '@mui/icons-material/RecordVoiceOverRounded';
+import HeadphonesRoundedIcon from '@mui/icons-material/HeadphonesRounded';
 import { AuthContext } from '../context/AuthContext';
 import apiClient from '../utils/apiClient';
 import soundEffects from '../utils/soundEffects';
@@ -57,6 +59,8 @@ import CefrCertificateView from '../components/Student/CefrCertificateView';
 import CefrZigZagTrail from '../components/Student/CefrZigZagTrail';
 import VocabularyReadingHub from '../components/Student/VocabularyReadingHub';
 import PlacementTestModal from '../components/Student/PlacementTestModal';
+import ConversationRoleplay from '../components/Student/ConversationRoleplay';
+import ListeningPractice from '../components/Student/ListeningPractice';
 import {
   CEFR_MODULES,
   CEFR_LESSONS_MAP,
@@ -158,12 +162,28 @@ const TYPE_META = {
   text: { label: 'Leitura', color: '#94a3b8' },
 };
 
-function getTodayKey(userId) {
+function getTodayIso() {
   const d = new Date();
   const yyyy = d.getFullYear();
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');
-  return `wise_daily_${userId || 'guest'}_${yyyy}-${mm}-${dd}`;
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function getTodayKey(userId) {
+  return `wise_daily_${userId || 'guest'}_${getTodayIso()}`;
+}
+
+function getLast30Days() {
+  const arr = [];
+  const today = new Date();
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    arr.push({ iso, label: d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) });
+  }
+  return arr;
 }
 
 function ProgressRing({ value = 0, size = 46, stroke = 4.5, color = '#4f46e5', trackColor = 'rgba(15,23,42,0.09)', textColor = '#0f172a', label }) {
@@ -229,8 +249,29 @@ export default function StudentPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Navigation: 'modules' | 'progress'
+  // Navigation: 'modules' | 'practice' | 'progress' | 'vocab'
   const [activeTab, setActiveTab] = useState('modules');
+  const [practiceMode, setPracticeMode] = useState('roleplay'); // 'roleplay' | 'listening'
+  // Calendário de atividade (últimos 30 dias)
+  const [activityDays, setActivityDays] = useState(() => {
+    try {
+      const saved = localStorage.getItem(`wise_activity_days_${user?.id || 'guest'}`);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const recordStudyDay = () => {
+    const today = getTodayIso();
+    setActivityDays((prev) => {
+      const next = { ...prev, [today]: (prev[today] || 0) + 1 };
+      try {
+        localStorage.setItem(`wise_activity_days_${user?.id || 'guest'}`, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
   // Selected module: null (grid of CEFR levels) | 'a1' | 'a2' | 'b1' | 'b2' | 'c1' | 'c2'
   const [selectedModule, setSelectedModule] = useState(null);
   // Selected lesson inside module: null (trilha em zigue-zague) | lesson.id | 'all'
@@ -372,11 +413,14 @@ export default function StudentPage() {
   const [upgradeModalMod, setUpgradeModalMod] = useState(null);
   const [speakingOnly, setSpeakingOnly] = useState(false);
 
-  const isAccessExpired = useMemo(() => {
-    if (!accessExpiresAt) return false;
+  const daysUntilExpiry = useMemo(() => {
+    if (!accessExpiresAt) return null;
     const exp = new Date(`${accessExpiresAt}T23:59:59`);
-    return !Number.isNaN(exp.getTime()) && exp.getTime() < Date.now();
+    if (Number.isNaN(exp.getTime())) return null;
+    return Math.ceil((exp.getTime() - Date.now()) / 86400000);
   }, [accessExpiresAt]);
+
+  const isAccessExpired = daysUntilExpiry !== null && daysUntilExpiry < 0;
 
   const isModuleAllowedByPlan = (modId) => {
     if (accessPlan === 'essential_b1') {
@@ -602,6 +646,7 @@ export default function StudentPage() {
       localStorage.setItem(key, String(next));
       setDailyDoneCount(next);
     } catch {}
+    recordStudyDay();
     await loadData(true);
   };
 
@@ -885,6 +930,28 @@ export default function StudentPage() {
           {error && (
             <Alert severity="error" sx={{ mb: 3, borderRadius: 2.5 }} onClose={() => setError('')}>
               {error}
+            </Alert>
+          )}
+
+          {!loading && !isAccessExpired && daysUntilExpiry !== null && daysUntilExpiry <= 5 && (
+            <Alert
+              severity="warning"
+              sx={{ mb: 2.5, borderRadius: 3, alignItems: 'center' }}
+              action={
+                <Button
+                  size="small"
+                  variant="contained"
+                  onClick={() => {
+                    const msg = `Olá! Sou ${user?.name || 'aluno'} (${user?.email || ''}) e quero renovar meu acesso mensal à WiseEnglish antes de vencer.`;
+                    window.open(`https://wa.me/5581995126839?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                  }}
+                  sx={{ bgcolor: '#d97706', color: '#ffffff', fontWeight: 700, '&:hover': { bgcolor: '#b45309' } }}
+                >
+                  Renovar +30d
+                </Button>
+              }
+            >
+              Seu acesso mensal vence em <strong>{daysUntilExpiry === 0 ? 'hoje' : `${daysUntilExpiry} dia(s)`}</strong> ({new Date(`${accessExpiresAt}T12:00:00`).toLocaleDateString('pt-BR')}). Renove pelo WhatsApp para não perder o ritmo!
             </Alert>
           )}
 
@@ -1708,12 +1775,13 @@ export default function StudentPage() {
                 </Box>
               </Box>
 
-              {/* Navegação de 3 abas em estilo pill moderno */}
+              {/* Navegação de 4 abas em estilo pill moderno */}
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}>
                 {[
                   { key: 'modules', label: 'Níveis CEFR (A1–C2)', icon: <MenuBookRoundedIcon /> },
+                  { key: 'practice', label: 'Conversação & Ouvido', icon: <RecordVoiceOverRoundedIcon /> },
+                  { key: 'vocab', label: 'Vocabulário & Textos', icon: <TranslateRoundedIcon /> },
                   { key: 'progress', label: 'Meu Progresso', icon: <InsightsRoundedIcon /> },
-                  { key: 'vocab', label: 'Vocabulário em Geral', icon: <TranslateRoundedIcon /> },
                 ].map((t) => {
                   const isActive = activeTab === t.key;
                   return (
@@ -1743,6 +1811,42 @@ export default function StudentPage() {
 
               {activeTab === 'vocab' ? (
                 <VocabularyReadingHub />
+              ) : activeTab === 'practice' ? (
+                <Box>
+                  <Box sx={{ display: 'flex', gap: 1, mb: 3, flexWrap: 'wrap' }}>
+                    <Button
+                      variant={practiceMode === 'roleplay' ? 'contained' : 'outlined'}
+                      startIcon={<RecordVoiceOverRoundedIcon />}
+                      onClick={() => setPracticeMode('roleplay')}
+                      sx={{
+                        borderRadius: 99,
+                        px: 2.25,
+                        fontWeight: 700,
+                        ...(practiceMode === 'roleplay' ? { bgcolor: '#4f46e5', color: '#ffffff' } : {}),
+                      }}
+                    >
+                      Roleplay de Diálogos (6 cenários)
+                    </Button>
+                    <Button
+                      variant={practiceMode === 'listening' ? 'contained' : 'outlined'}
+                      startIcon={<HeadphonesRoundedIcon />}
+                      onClick={() => setPracticeMode('listening')}
+                      sx={{
+                        borderRadius: 99,
+                        px: 2.25,
+                        fontWeight: 700,
+                        ...(practiceMode === 'listening' ? { bgcolor: '#10b981', color: '#ffffff' } : {}),
+                      }}
+                    >
+                      Treino de Ouvido / Ditado (5 min)
+                    </Button>
+                  </Box>
+                  {practiceMode === 'roleplay' ? (
+                    <ConversationRoleplay userId={user?.id} onScenarioComplete={recordStudyDay} />
+                  ) : (
+                    <ListeningPractice onFinishPack={recordStudyDay} />
+                  )}
+                </Box>
               ) : activeTab === 'modules' ? (
                 <>
                   {/* Faixa interativa: Expressão do Dia com áudio */}
@@ -2011,6 +2115,75 @@ export default function StudentPage() {
                       </Typography>
                     </Card>
                   </Box>
+
+                  {/* Calendário Visual de Ofensiva (Últimos 30 dias) */}
+                  {(() => {
+                    const last30 = getLast30Days();
+                    const activeCount = last30.filter((d) => (activityDays[d.iso] || 0) > 0).length;
+                    return (
+                      <Card sx={{ p: 3 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <LocalFireDepartmentRoundedIcon sx={{ color: '#f59e0b', fontSize: 22 }} />
+                            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                              Calendário de Estudo (Últimos 30 dias)
+                            </Typography>
+                          </Box>
+                          <Chip
+                            size="small"
+                            label={`${activeCount} dia(s) ativo(s) no mês`}
+                            sx={{
+                              fontWeight: 700,
+                              bgcolor: 'rgba(16, 185, 129, 0.14)',
+                              color: isDark ? '#6ee7b7' : '#047857',
+                            }}
+                          />
+                        </Box>
+                        <Box
+                          sx={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(10, 1fr)',
+                            gap: 0.85,
+                          }}
+                        >
+                          {last30.map((day) => {
+                            const count = activityDays[day.iso] || 0;
+                            const isToday = day.iso === getTodayIso();
+                            const bg =
+                              count >= 3
+                                ? '#10b981'
+                                : count >= 1
+                                ? isDark
+                                  ? 'rgba(16, 185, 129, 0.5)'
+                                  : '#6ee7b7'
+                                : isDark
+                                ? 'rgba(255,255,255,0.06)'
+                                : '#f1f5f9';
+                            return (
+                              <Tooltip key={day.iso} title={`${day.label}: ${count} atividade(s)`}>
+                                <Box
+                                  sx={{
+                                    height: 30,
+                                    borderRadius: 1.5,
+                                    bgcolor: bg,
+                                    border: isToday ? '2px solid #4f46e5' : '1px solid transparent',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '0.66rem',
+                                    fontWeight: 700,
+                                    color: count >= 3 ? '#ffffff' : 'text.secondary',
+                                  }}
+                                >
+                                  {day.label.slice(0, 2)}
+                                </Box>
+                              </Tooltip>
+                            );
+                          })}
+                        </Box>
+                      </Card>
+                    );
+                  })()}
 
                   {/* Galeria de Conquistas / Medalhas */}
                   {(() => {

@@ -83,7 +83,8 @@ export default function LoginPage() {
       }
 
       login(response.data.user, response.data.token, rememberMe);
-      navigate(response.data.user.role === 'admin' ? '/admin' : '/student');
+      const isStaff = response.data.user.role === 'admin' || response.data.user.role === 'teacher';
+      navigate(isStaff ? '/admin' : '/student');
     } catch (err) {
       setError(err.response?.data?.error || err.response?.data?.message || 'E-mail ou senha inválidos.');
     } finally {

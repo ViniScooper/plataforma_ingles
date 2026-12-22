@@ -52,8 +52,8 @@ export function AuthProvider({ children }) {
     setUser(userData);
     setToken(authToken);
 
-    // Sessão Admin não persiste em localStorage para evitar exposição em PCs compartilhados
-    const shouldPersist = rememberMe && userData?.role !== 'admin';
+    // Sessão Admin/Professor não persiste em localStorage para evitar exposição em PCs compartilhados
+    const shouldPersist = rememberMe && userData?.role !== 'admin' && userData?.role !== 'teacher';
     if (shouldPersist) {
       localStorage.setItem('token', authToken);
       localStorage.setItem('user', JSON.stringify(userData));
