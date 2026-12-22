@@ -9,6 +9,7 @@ import {
   Alert,
   Divider,
   TextField,
+  useTheme,
 } from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
@@ -47,6 +48,15 @@ export default function CefrExamModal({
   onClose,
   onPassCertification,
 }) {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+  const surfaceInset = isDark ? 'rgba(8, 12, 18, 0.65)' : '#f8fafc';
+  const border = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.1)';
+  const primary = isDark ? '#818cf8' : '#4f46e5';
+  const primaryBg = isDark ? 'rgba(99, 102, 241, 0.16)' : 'rgba(79, 70, 229, 0.08)';
+  const greenText = isDark ? '#4ade80' : '#047857';
+  const amberText = isDark ? '#fcd34d' : '#b45309';
+
   const exam = CEFR_EXAMS[levelId] || CEFR_EXAMS.a1;
 
   const [showCertOnly, setShowCertOnly] = useState(Boolean(existingCert));
@@ -208,7 +218,7 @@ export default function CefrExamModal({
     return (
       <Box sx={{ maxWidth: 800, mx: 'auto' }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5, flexWrap: 'wrap', gap: 1 }}>
-          <Button startIcon={<ArrowBackRoundedIcon />} onClick={onClose} sx={{ color: '#94a3b8' }}>
+          <Button startIcon={<ArrowBackRoundedIcon />} onClick={onClose} sx={{ color: 'text.secondary' }}>
             Voltar ao Nível {exam.code}
           </Button>
           <Box sx={{ display: 'flex', gap: 1 }}>
@@ -217,7 +227,7 @@ export default function CefrExamModal({
               variant="outlined"
               startIcon={<ReplayRoundedIcon />}
               onClick={handleRetry}
-              sx={{ borderColor: 'rgba(255,255,255,0.15)', color: '#cbd5e1' }}
+              sx={{ borderColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.2)', color: 'text.primary' }}
             >
               Refazer simulado
             </Button>
@@ -226,7 +236,7 @@ export default function CefrExamModal({
               variant="contained"
               startIcon={<PrintRoundedIcon />}
               onClick={() => window.print()}
-              sx={{ bgcolor: '#14b8a6', color: '#041214', '&:hover': { bgcolor: '#2dd4bf' } }}
+              sx={{ bgcolor: '#4f46e5', color: '#ffffff', '&:hover': { bgcolor: '#4338ca' } }}
             >
               Imprimir / Salvar PDF
             </Button>
@@ -237,34 +247,36 @@ export default function CefrExamModal({
           sx={{
             p: { xs: 3, sm: 5 },
             textAlign: 'center',
-            background:
-              'radial-gradient(circle at 50% 0%, rgba(20, 184, 166, 0.16), transparent 60%), linear-gradient(160deg, #0b131e 0%, #0f1b29 100%)',
-            border: '2px solid rgba(45, 212, 191, 0.45)',
+            background: isDark
+              ? 'radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.2), transparent 60%), linear-gradient(160deg, #0b1120 0%, #111827 100%)'
+              : 'radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.09), transparent 60%), #ffffff',
+            border: isDark ? '2px solid rgba(129, 140, 248, 0.45)' : '2px solid rgba(79, 70, 229, 0.35)',
+            boxShadow: isDark ? 'none' : '0 14px 40px rgba(15, 23, 42, 0.08)',
             borderRadius: 4,
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1.25, mb: 2 }}>
             <Box component="img" src="/wiseenglish_logo.svg" alt="WiseEnglish" sx={{ width: 36, height: 36, borderRadius: '8px' }} />
-            <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', letterSpacing: '-0.02em' }}>
-              Wise<span style={{ color: '#2dd4bf' }}>English</span>
+            <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', letterSpacing: '-0.02em', color: 'text.primary' }}>
+              Wise<span style={{ color: primary }}>English</span>
             </Typography>
           </Box>
 
-          <Typography variant="overline" sx={{ color: '#fbbf24', letterSpacing: '0.2em', fontWeight: 800 }}>
+          <Typography variant="overline" sx={{ color: amberText, letterSpacing: '0.2em', fontWeight: 800 }}>
             Certificado Internacional de Proficiência CEFR
           </Typography>
 
-          <Typography variant="body2" sx={{ color: '#94a3b8', mt: 2 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
             Certificamos que
           </Typography>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: '#f8fafc', mt: 0.75, mb: 1.5 }}>
+          <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.75, mb: 1.5 }}>
             {studentName || 'Aluno WiseEnglish'}
           </Typography>
 
-          <Typography variant="body1" sx={{ color: '#cbd5e1', maxWidth: 560, mx: 'auto', lineHeight: 1.7 }}>
+          <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 560, mx: 'auto', lineHeight: 1.7 }}>
             concluiu todas as atividades e foi aprovado(a) na avaliação internacional em 5 competências do{' '}
-            <strong style={{ color: '#2dd4bf' }}>Nível {certToDisplay.level} (CEFR)</strong> com nota ponderada de{' '}
-            <strong style={{ color: '#fbbf24' }}>{certToDisplay.score.toFixed(1)} / 10.0</strong>.
+            <strong style={{ color: primary }}>Nível {certToDisplay.level} (CEFR)</strong> com nota ponderada de{' '}
+            <strong style={{ color: amberText }}>{certToDisplay.score.toFixed(1)} / 10.0</strong>.
           </Typography>
 
           {certToDisplay.skills && (
@@ -284,11 +296,11 @@ export default function CefrExamModal({
                   sx={{
                     p: 1.25,
                     borderRadius: 2,
-                    bgcolor: 'rgba(8, 12, 18, 0.55)',
-                    border: '1px solid rgba(255,255,255,0.08)',
+                    bgcolor: surfaceInset,
+                    border: `1px solid ${border}`,
                   }}
                 >
-                  <Typography variant="caption" sx={{ color: '#94a3b8', display: 'block' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                     {SKILL_WEIGHTS[key]?.label}
                   </Typography>
                   <Typography variant="subtitle2" sx={{ fontWeight: 800, color: SKILL_WEIGHTS[key]?.color }}>
@@ -299,20 +311,20 @@ export default function CefrExamModal({
             </Box>
           )}
 
-          <Divider sx={{ my: 3.5, borderColor: 'rgba(255,255,255,0.1)' }} />
+          <Divider sx={{ my: 3.5, borderColor: border }} />
 
           <Box sx={{ display: 'flex', justifyContent: 'space-around', flexWrap: 'wrap', gap: 2 }}>
             <Box>
-              <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>Data de emissão</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: '#e2e8f0' }}>{certToDisplay.date}</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Data de emissão</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>{certToDisplay.date}</Typography>
             </Box>
             <Box>
-              <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>Referência</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: '#5eead4' }}>CEFR {certToDisplay.level}</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Referência</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: primary }}>CEFR {certToDisplay.level}</Typography>
             </Box>
             <Box>
-              <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>Código de Verificação</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: '#e2e8f0', fontFamily: 'monospace' }}>{certToDisplay.code}</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Código de Verificação</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', fontFamily: 'monospace' }}>{certToDisplay.code}</Typography>
             </Box>
           </Box>
         </Card>
@@ -324,14 +336,14 @@ export default function CefrExamModal({
   if (submitted && report) {
     return (
       <Box sx={{ maxWidth: 800, mx: 'auto' }}>
-        <Button startIcon={<ArrowBackRoundedIcon />} onClick={onClose} sx={{ mb: 2, color: '#94a3b8' }}>
+        <Button startIcon={<ArrowBackRoundedIcon />} onClick={onClose} sx={{ mb: 2, color: 'text.secondary' }}>
           Voltar ao Nível {exam.code}
         </Button>
 
-        <Card sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: '#0f1722', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <Card sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: 'background.paper', color: 'text.primary', border: `1px solid ${border}` }}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 3 }}>
             <Box>
-              <Typography variant="overline" sx={{ color: report.passed ? '#4ade80' : '#fbbf24', fontWeight: 800 }}>
+              <Typography variant="overline" sx={{ color: report.passed ? greenText : amberText, fontWeight: 800 }}>
                 {report.decision}
               </Typography>
               <Typography variant="h4" sx={{ fontWeight: 800, mt: 0.25 }}>
@@ -344,7 +356,7 @@ export default function CefrExamModal({
                 size="large"
                 startIcon={<EmojiEventsRoundedIcon />}
                 onClick={() => setShowCertOnly(true)}
-                sx={{ background: 'linear-gradient(135deg, #d97706, #f59e0b)', color: '#041214', fontWeight: 800 }}
+                sx={{ background: 'linear-gradient(135deg, #d97706, #f59e0b)', color: '#ffffff', fontWeight: 800 }}
               >
                 Emitir Certificado CEFR {exam.code}
               </Button>
@@ -359,7 +371,12 @@ export default function CefrExamModal({
             <Alert
               severity="warning"
               icon={<WarningAmberRoundedIcon />}
-              sx={{ mb: 3, borderRadius: 2.5, bgcolor: 'rgba(245,158,11,0.12)', color: '#fde68a' }}
+              sx={{
+                mb: 3,
+                borderRadius: 2.5,
+                bgcolor: isDark ? 'rgba(245,158,11,0.12)' : 'rgba(245,158,11,0.1)',
+                color: isDark ? '#fde68a' : '#78350f',
+              }}
             >
               Para avançar e certificar no Nível {exam.code}, além de nota geral ≥ 8.0 (80%), nenhuma competência pode ficar abaixo de {exam.minPerSkill}%. Reforce: <strong>{report.weakSkills.join(', ')}</strong>.
             </Alert>
@@ -379,15 +396,15 @@ export default function CefrExamModal({
                   sx={{
                     p: 2,
                     borderRadius: 2.5,
-                    bgcolor: 'rgba(8, 12, 18, 0.65)',
-                    border: `1px solid ${isWeak ? 'rgba(248,113,113,0.4)' : 'rgba(255,255,255,0.08)'}`,
+                    bgcolor: surfaceInset,
+                    border: `1px solid ${isWeak ? 'rgba(239,68,68,0.4)' : border}`,
                   }}
                 >
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.75 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      {meta.label} <span style={{ color: '#64748b', fontWeight: 400 }}>({meta.weight}%)</span>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                      {meta.label} <span style={{ color: isDark ? '#94a3b8' : '#64748b', fontWeight: 400 }}>({meta.weight}%)</span>
                     </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: isWeak ? '#f87171' : meta.color }}>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: isWeak ? '#ef4444' : meta.color }}>
                       {pct}%
                     </Typography>
                   </Box>
@@ -397,8 +414,8 @@ export default function CefrExamModal({
                     sx={{
                       height: 6,
                       borderRadius: 99,
-                      bgcolor: 'rgba(255,255,255,0.08)',
-                      '& .MuiLinearProgress-bar': { bgcolor: isWeak ? '#f87171' : meta.color, borderRadius: 99 },
+                      bgcolor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)',
+                      '& .MuiLinearProgress-bar': { bgcolor: isWeak ? '#ef4444' : meta.color, borderRadius: 99 },
                     }}
                   />
                 </Box>
@@ -411,14 +428,14 @@ export default function CefrExamModal({
               <Chip
                 size="small"
                 label={`Domina: ${report.strongSkills.join(', ')}`}
-                sx={{ bgcolor: 'rgba(34,197,94,0.14)', color: '#86efac', fontWeight: 600 }}
+                sx={{ bgcolor: 'rgba(16,185,129,0.14)', color: greenText, fontWeight: 600 }}
               />
             )}
             {report.weakSkills.length > 0 && (
               <Chip
                 size="small"
                 label={`Reforçar: ${report.weakSkills.join(', ')}`}
-                sx={{ bgcolor: 'rgba(248,113,113,0.14)', color: '#fca5a5', fontWeight: 600 }}
+                sx={{ bgcolor: 'rgba(239,68,68,0.12)', color: isDark ? '#fca5a5' : '#b91c1c', fontWeight: 600 }}
               />
             )}
           </Box>
@@ -444,12 +461,12 @@ export default function CefrExamModal({
           sx={{
             p: 2.25,
             borderRadius: 2.5,
-            bgcolor: 'rgba(8, 12, 18, 0.65)',
-            border: '1px solid rgba(255,255,255,0.08)',
+            bgcolor: surfaceInset,
+            border: `1px solid ${border}`,
           }}
         >
-          <Typography variant="body1" sx={{ fontWeight: 600, color: '#f8fafc', mb: 1.5 }}>
-            <span style={{ color: '#2dd4bf', marginRight: 6 }}>{idx + 1}.</span>
+          <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary', mb: 1.5 }}>
+            <span style={{ color: primary, marginRight: 6 }}>{idx + 1}.</span>
             {item.q}
           </Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
@@ -468,10 +485,10 @@ export default function CefrExamModal({
                     wordBreak: 'break-word',
                     py: 1.1,
                     px: 1.5,
-                    borderColor: selected ? '#14b8a6' : 'rgba(255,255,255,0.1)',
-                    bgcolor: selected ? 'rgba(20,184,166,0.16)' : 'transparent',
-                    color: '#f8fafc',
-                    '&:hover': { borderColor: '#2dd4bf' },
+                    borderColor: selected ? '#4f46e5' : border,
+                    bgcolor: selected ? primaryBg : (isDark ? 'transparent' : '#ffffff'),
+                    color: selected ? (isDark ? '#e0e7ff' : '#312e81') : 'text.primary',
+                    '&:hover': { borderColor: '#4f46e5' },
                   }}
                 >
                   {opt}
@@ -487,24 +504,24 @@ export default function CefrExamModal({
   return (
     <Box sx={{ maxWidth: 820, mx: 'auto' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
-        <Button startIcon={<ArrowBackRoundedIcon />} onClick={onClose} sx={{ color: '#94a3b8' }}>
+        <Button startIcon={<ArrowBackRoundedIcon />} onClick={onClose} sx={{ color: 'text.secondary' }}>
           Voltar ao Nível {exam.code}
         </Button>
         <Chip
           size="small"
           label={`Aprovação: ≥ 8.0/10 (mín. ${exam.minPerSkill}% por habilidade)`}
-          sx={{ bgcolor: 'rgba(251, 191, 36, 0.14)', color: '#fcd34d', fontWeight: 700 }}
+          sx={{ bgcolor: isDark ? 'rgba(251, 191, 36, 0.14)' : 'rgba(245, 158, 11, 0.14)', color: amberText, fontWeight: 700 }}
         />
       </Box>
 
-      <Card sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: '#0f1722', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.08)' }}>
+      <Card sx={{ p: { xs: 2.5, sm: 4 }, bgcolor: 'background.paper', color: 'text.primary', border: `1px solid ${border}` }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 0.5 }}>
-          <EmojiEventsRoundedIcon sx={{ color: '#fbbf24' }} />
-          <Typography variant="h5" sx={{ fontWeight: 700, letterSpacing: '-0.02em' }}>
+          <EmojiEventsRoundedIcon sx={{ color: '#f59e0b' }} />
+          <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: '-0.02em' }}>
             {exam.title}
           </Typography>
         </Box>
-        <Typography variant="body2" sx={{ color: '#94a3b8', mb: 2.5 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
           Avaliação oficial em 5 etapas ponderadas: Grammar, Vocabulary, Reading, Listening e Writing & Speaking.
         </Typography>
 
@@ -518,8 +535,8 @@ export default function CefrExamModal({
               onClick={() => setStep(idx)}
               sx={{
                 fontWeight: 700,
-                bgcolor: step === idx ? '#14b8a6' : 'rgba(255,255,255,0.06)',
-                color: step === idx ? '#041214' : '#cbd5e1',
+                bgcolor: step === idx ? '#4f46e5' : (isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9'),
+                color: step === idx ? '#ffffff' : 'text.primary',
               }}
             />
           ))}
@@ -539,14 +556,14 @@ export default function CefrExamModal({
                 p: 2.5,
                 mb: 2.5,
                 borderRadius: 2.5,
-                bgcolor: 'rgba(139, 92, 246, 0.08)',
-                border: '1px solid rgba(167, 139, 250, 0.25)',
+                bgcolor: primaryBg,
+                border: `1px solid ${isDark ? 'rgba(129, 140, 248, 0.3)' : 'rgba(79, 70, 229, 0.22)'}`,
               }}
             >
-              <Typography variant="caption" sx={{ color: '#c4b5fd', fontWeight: 700, display: 'block', mb: 1 }}>
+              <Typography variant="caption" sx={{ color: primary, fontWeight: 700, display: 'block', mb: 1 }}>
                 TEXTO DE INTERPRETAÇÃO (READING)
               </Typography>
-              <Typography variant="body1" sx={{ color: '#f1f5f9', lineHeight: 1.75 }}>
+              <Typography variant="body1" sx={{ color: 'text.primary', lineHeight: 1.75 }}>
                 {exam.reading.passage}
               </Typography>
             </Box>
@@ -562,8 +579,8 @@ export default function CefrExamModal({
                 p: 2.5,
                 mb: 2.5,
                 borderRadius: 2.5,
-                bgcolor: 'rgba(251, 191, 36, 0.08)',
-                border: '1px solid rgba(251, 191, 36, 0.25)',
+                bgcolor: isDark ? 'rgba(251, 191, 36, 0.08)' : 'rgba(245, 158, 11, 0.08)',
+                border: '1px solid rgba(245, 158, 11, 0.3)',
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center',
@@ -572,10 +589,10 @@ export default function CefrExamModal({
               }}
             >
               <Box>
-                <Typography variant="subtitle2" sx={{ color: '#fcd34d', fontWeight: 700 }}>
+                <Typography variant="subtitle2" sx={{ color: amberText, fontWeight: 700 }}>
                   Compreensão Auditiva (Listening)
                 </Typography>
-                <Typography variant="caption" sx={{ color: '#cbd5e1' }}>
+                <Typography variant="caption" color="text.secondary">
                   Ouça o áudio quantas vezes precisar e responda às perguntas abaixo.
                 </Typography>
               </Box>
@@ -585,7 +602,7 @@ export default function CefrExamModal({
                   size="small"
                   startIcon={<VolumeUpRoundedIcon />}
                   onClick={() => speechService?.speak(exam.listening.audioScript, 0.85)}
-                  sx={{ bgcolor: '#fbbf24', color: '#041214', fontWeight: 700 }}
+                  sx={{ bgcolor: '#f59e0b', color: '#ffffff', fontWeight: 700 }}
                 >
                   Ouvir Normal
                 </Button>
@@ -593,7 +610,7 @@ export default function CefrExamModal({
                   variant="outlined"
                   size="small"
                   onClick={() => speechService?.speak(exam.listening.audioScript, 0.62)}
-                  sx={{ borderColor: 'rgba(251,191,36,0.45)', color: '#fcd34d' }}
+                  sx={{ borderColor: 'rgba(245,158,11,0.5)', color: amberText }}
                 >
                   🐢 Mais Lento
                 </Button>
@@ -611,14 +628,14 @@ export default function CefrExamModal({
               sx={{
                 p: 2.5,
                 borderRadius: 2.5,
-                bgcolor: 'rgba(8, 12, 18, 0.65)',
-                border: '1px solid rgba(244, 114, 182, 0.25)',
+                bgcolor: surfaceInset,
+                border: `1px solid ${border}`,
               }}
             >
-              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#f472b6', mb: 0.75 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: primary, mb: 0.75 }}>
                 Writing (12,5%)
               </Typography>
-              <Typography variant="body2" sx={{ color: '#cbd5e1', mb: 2 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                 {exam.writing.prompt}
               </Typography>
               <TextField
@@ -629,7 +646,7 @@ export default function CefrExamModal({
                 value={writingText}
                 onChange={(e) => setWritingText(e.target.value)}
               />
-              <Typography variant="caption" sx={{ color: countWords(writingText) >= exam.writing.minWords ? '#4ade80' : '#94a3b8', mt: 0.75, display: 'block' }}>
+              <Typography variant="caption" sx={{ color: countWords(writingText) >= exam.writing.minWords ? greenText : 'text.secondary', mt: 0.75, display: 'block', fontWeight: 600 }}>
                 Palavras: {countWords(writingText)} / {exam.writing.minWords} mínimo
               </Typography>
             </Box>
@@ -639,14 +656,14 @@ export default function CefrExamModal({
               sx={{
                 p: 2.5,
                 borderRadius: 2.5,
-                bgcolor: 'rgba(8, 12, 18, 0.65)',
-                border: '1px solid rgba(52, 211, 153, 0.25)',
+                bgcolor: surfaceInset,
+                border: `1px solid ${border}`,
               }}
             >
-              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#34d399', mb: 0.75 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: greenText, mb: 0.75 }}>
                 Speaking (12,5%)
               </Typography>
-              <Typography variant="body2" sx={{ color: '#cbd5e1', mb: 1.5 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
                 {exam.speaking.prompt}
               </Typography>
               <Box
@@ -654,22 +671,22 @@ export default function CefrExamModal({
                   p: 1.75,
                   mb: 2,
                   borderRadius: 2,
-                  bgcolor: 'rgba(20, 184, 166, 0.1)',
-                  border: '1px solid rgba(45, 212, 191, 0.25)',
+                  bgcolor: primaryBg,
+                  border: `1px solid ${isDark ? 'rgba(129, 140, 248, 0.3)' : 'rgba(79, 70, 229, 0.22)'}`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 1.5,
                 }}
               >
-                <Typography variant="body2" sx={{ fontWeight: 700, color: '#f8fafc' }}>
+                <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                   “{exam.speaking.targetSentence}”
                 </Typography>
                 <Button
                   size="small"
                   startIcon={<VolumeUpRoundedIcon />}
                   onClick={() => speechService?.speak(exam.speaking.targetSentence, 0.82)}
-                  sx={{ color: '#5eead4', flexShrink: 0 }}
+                  sx={{ color: primary, flexShrink: 0 }}
                 >
                   Ouvir
                 </Button>
@@ -681,7 +698,7 @@ export default function CefrExamModal({
                     variant="contained"
                     startIcon={<MicRoundedIcon />}
                     onClick={startSpeaking}
-                    sx={{ bgcolor: '#10b981', color: '#041214', fontWeight: 700 }}
+                    sx={{ bgcolor: '#10b981', color: '#ffffff', fontWeight: 700 }}
                   >
                     Gravar fala em inglês
                   </Button>
@@ -693,7 +710,7 @@ export default function CefrExamModal({
               </Box>
 
               {micNote && (
-                <Typography variant="caption" sx={{ color: '#fbbf24', display: 'block', mb: 1 }}>
+                <Typography variant="caption" sx={{ color: amberText, display: 'block', mb: 1 }}>
                   {micNote}
                 </Typography>
               )}
@@ -711,12 +728,12 @@ export default function CefrExamModal({
         )}
 
         {/* Navegação entre etapas */}
-        <Box sx={{ mt: 3.5, pt: 2.5, borderTop: '1px solid rgba(255,255,255,0.07)', display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ mt: 3.5, pt: 2.5, borderTop: `1px solid ${border}`, display: 'flex', justifyContent: 'space-between', gap: 2 }}>
           <Button
             variant="outlined"
             disabled={step === 0}
             onClick={() => setStep((s) => Math.max(0, s - 1))}
-            sx={{ borderColor: 'rgba(255,255,255,0.14)', color: '#cbd5e1' }}
+            sx={{ borderColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.2)', color: 'text.primary' }}
           >
             Etapa anterior
           </Button>
@@ -725,7 +742,7 @@ export default function CefrExamModal({
             <Button
               variant="contained"
               onClick={() => setStep((s) => Math.min(4, s + 1))}
-              sx={{ px: 3, background: 'linear-gradient(135deg, #0f766e, #14b8a6)', color: '#fff' }}
+              sx={{ px: 3, background: 'linear-gradient(135deg, #4f46e5, #7c3aed)', color: '#fff' }}
             >
               Próxima etapa →
             </Button>
@@ -735,7 +752,7 @@ export default function CefrExamModal({
               size="large"
               startIcon={<CheckCircleRoundedIcon />}
               onClick={evaluateExam}
-              sx={{ px: 3.5, background: 'linear-gradient(135deg, #d97706, #f59e0b)', color: '#041214', fontWeight: 800 }}
+              sx={{ px: 3.5, background: 'linear-gradient(135deg, #f59e0b, #ea580c)', color: '#ffffff', fontWeight: 800 }}
             >
               Finalizar e gerar boletim
             </Button>

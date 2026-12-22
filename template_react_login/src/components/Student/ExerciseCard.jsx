@@ -13,6 +13,7 @@ import {
   Tooltip,
   IconButton,
   Popover,
+  useTheme,
 } from '@mui/material';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
 import apiClient from '../../utils/apiClient';
@@ -20,6 +21,40 @@ import soundEffects from '../../utils/soundEffects';
 import speechService from '../../utils/textToSpeech';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function useExPalette() {
+  const theme = useTheme();
+  const isDark = theme.palette.mode === 'dark';
+  return {
+    isDark,
+    text: isDark ? '#f8fafc' : '#0f172a',
+    textSoft: isDark ? '#cbd5e1' : '#334155',
+    textMuted: isDark ? '#94a3b8' : '#475569',
+    textDim: isDark ? 'rgba(255,255,255,0.38)' : '#94a3b8',
+    surface: isDark ? 'rgba(255,255,255,0.03)' : '#ffffff',
+    surfaceSubtle: isDark ? 'rgba(255,255,255,0.02)' : '#f8fafc',
+    surfaceInset: isDark ? 'rgba(0,0,0,0.25)' : '#f1f5f9',
+    cardBg: isDark ? 'rgba(17,24,39,0.55)' : '#ffffff',
+    border: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.12)',
+    borderSoft: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.08)',
+    primary: isDark ? '#818cf8' : '#4f46e5',
+    primarySolid: '#4f46e5',
+    primaryBg: isDark ? 'rgba(99,102,241,0.12)' : 'rgba(79,70,229,0.07)',
+    primaryBorder: isDark ? 'rgba(129,140,248,0.38)' : 'rgba(79,70,229,0.28)',
+    success: '#10b981',
+    successText: isDark ? '#86efac' : '#065f46',
+    successBg: isDark ? 'rgba(16,185,129,0.14)' : 'rgba(16,185,129,0.1)',
+    error: isDark ? '#f87171' : '#ef4444',
+    errorText: isDark ? '#fecaca' : '#991b1b',
+    errorBg: isDark ? 'rgba(248,113,113,0.14)' : 'rgba(239,68,68,0.08)',
+    warn: isDark ? '#fbbf24' : '#d97706',
+    warnText: isDark ? '#fef3c7' : '#78350f',
+    warnBg: isDark ? 'rgba(245,158,11,0.12)' : 'rgba(245,158,11,0.1)',
+    warnBorder: isDark ? 'rgba(245,158,11,0.35)' : 'rgba(217,119,6,0.32)',
+    disabledBg: isDark ? 'rgba(255,255,255,0.06)' : '#e2e8f0',
+    disabledText: isDark ? 'rgba(255,255,255,0.28)' : '#94a3b8',
+  };
+}
 
 function shuffle(arr) {
   const a = [...arr];
@@ -38,6 +73,7 @@ function wordCount(text = '') {
 
 // --- Quiz (multiple choice cards) ---
 function QuizRenderer({ exercise, answers, setAnswers, validation }) {
+  const p = useExPalette();
   const text = exercise.content?.text || '';
   const questions = Array.isArray(exercise.content?.questions) ? exercise.content.questions : [];
   const [currentStep, setCurrentStep] = useState(0);
@@ -62,11 +98,11 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
       <Box key={idx} sx={{ animation: 'fadeIn 0.25s ease' }}>
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'flex-start' }, justifyContent: 'space-between', gap: 1.25, mb: 2 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#fff', fontSize: { xs: '0.96rem', sm: '1.08rem' }, lineHeight: 1.45, wordBreak: 'break-word' }}>
-              <span style={{ color: '#00b4d8', fontWeight: 900, marginRight: 6 }}>{idx + 1}.</span>{q.question || q.q}
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: p.text, fontSize: { xs: '0.96rem', sm: '1.08rem' }, lineHeight: 1.45, wordBreak: 'break-word' }}>
+              <span style={{ color: p.primary, fontWeight: 900, marginRight: 6 }}>{idx + 1}.</span>{q.question || q.q}
             </Typography>
             {q.translation && (
-              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)', display: 'block', mt: 0.5, fontStyle: 'italic' }}>
+              <Typography variant="caption" sx={{ color: p.textMuted, display: 'block', mt: 0.5, fontStyle: 'italic' }}>
                 🇧🇷 {q.translation}
               </Typography>
             )}
@@ -85,11 +121,11 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                   fontSize: '0.74rem',
                   fontWeight: 800,
                   textTransform: 'none',
-                  color: isPlayingNormal ? '#fff' : '#00b4d8',
-                  bgcolor: isPlayingNormal ? '#00b4d8' : 'rgba(0, 180, 216, 0.08)',
-                  borderColor: 'rgba(0, 180, 216, 0.3)',
-                  boxShadow: isPlayingNormal ? '0 0 10px rgba(0, 180, 216, 0.4)' : 'none',
-                  '&:hover': { bgcolor: '#00b4d8', color: '#fff' }
+                  color: isPlayingNormal ? '#fff' : p.primary,
+                  bgcolor: isPlayingNormal ? p.primarySolid : p.primaryBg,
+                  borderColor: p.primaryBorder,
+                  boxShadow: isPlayingNormal ? '0 0 10px rgba(79, 70, 229, 0.35)' : 'none',
+                  '&:hover': { bgcolor: p.primarySolid, color: '#fff' }
                 }}
               >
                 🔊 {isPlayingNormal ? '...' : 'Normal'}
@@ -108,11 +144,11 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                   fontSize: '0.74rem',
                   fontWeight: 800,
                   textTransform: 'none',
-                  color: isPlayingSlow ? '#fff' : '#48c78e',
-                  bgcolor: isPlayingSlow ? '#48c78e' : 'rgba(72, 199, 142, 0.08)',
-                  borderColor: 'rgba(72, 199, 142, 0.3)',
-                  boxShadow: isPlayingSlow ? '0 0 10px rgba(72, 199, 142, 0.4)' : 'none',
-                  '&:hover': { bgcolor: '#48c78e', color: '#fff' }
+                  color: isPlayingSlow ? '#fff' : (p.isDark ? '#34d399' : '#047857'),
+                  bgcolor: isPlayingSlow ? '#10b981' : p.successBg,
+                  borderColor: 'rgba(16, 185, 129, 0.35)',
+                  boxShadow: isPlayingSlow ? '0 0 10px rgba(16, 185, 129, 0.35)' : 'none',
+                  '&:hover': { bgcolor: '#10b981', color: '#fff' }
                 }}
               >
                 🐢 {isPlayingSlow ? '...' : 'Lento'}
@@ -136,32 +172,32 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
             const isCorrectOpt = result ? (q.correct === opt || q.a === opt) : false;
             const isStudentIncorrect = result ? (!result.isCorrect && studentChoice === opt) : false;
             
-            let borderColor = 'rgba(255, 255, 255, 0.1)';
-            let bgcolor = 'rgba(255, 255, 255, 0.02)';
+            let borderColor = p.border;
+            let bgcolor = p.surface;
             let glowColor = 'transparent';
-            let textColor = '#cbd5e1';
+            let textColor = p.textSoft;
             
             if (isSelected && !validation) {
-              borderColor = '#14b8a6';
-              bgcolor = 'rgba(20, 184, 166, 0.12)';
-              glowColor = 'rgba(20, 184, 166, 0.18)';
-              textColor = '#fff';
+              borderColor = p.primarySolid;
+              bgcolor = p.isDark ? 'rgba(99, 102, 241, 0.2)' : 'rgba(79, 70, 229, 0.08)';
+              glowColor = 'rgba(79, 70, 229, 0.16)';
+              textColor = p.isDark ? '#fff' : '#312e81';
             }
             
             if (validation) {
               const correctVal = q.correct || q.a || '';
               if (opt === correctVal) {
-                borderColor = '#22c55e';
-                bgcolor = 'rgba(34, 197, 94, 0.14)';
-                glowColor = 'rgba(34, 197, 94, 0.1)';
-                textColor = '#86efac';
+                borderColor = '#10b981';
+                bgcolor = p.successBg;
+                glowColor = 'rgba(16, 185, 129, 0.12)';
+                textColor = p.successText;
               } else if (isStudentIncorrect) {
-                borderColor = '#f87171';
-                bgcolor = 'rgba(248, 113, 113, 0.14)';
-                textColor = '#fecaca';
+                borderColor = '#ef4444';
+                bgcolor = p.errorBg;
+                textColor = p.errorText;
               } else {
-                bgcolor = 'rgba(255,255,255,0.01)';
-                textColor = 'rgba(255,255,255,0.3)';
+                bgcolor = p.surfaceSubtle;
+                textColor = p.textDim;
                 borderColor = 'transparent';
               }
             }
@@ -185,8 +221,8 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                   gap: 1,
                   boxShadow: glowColor !== 'transparent' ? `0 0 12px ${glowColor}` : 'none',
                   '&:hover': {
-                    border: validation ? borderColor : '1.5px solid #14b8a6',
-                    bgcolor: validation ? bgcolor : 'rgba(20, 184, 166, 0.08)',
+                    border: validation ? borderColor : `1.5px solid ${p.primarySolid}`,
+                    bgcolor: validation ? bgcolor : p.primaryBg,
                   }
                 }}
               >
@@ -197,15 +233,15 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                 <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
                   {validation ? (
                     (opt === q.correct || opt === q.a) ? (
-                      <span style={{ color: '#22c55e', fontWeight: 900, fontSize: '1.05rem' }}>✓</span>
+                      <span style={{ color: '#10b981', fontWeight: 900, fontSize: '1.05rem' }}>✓</span>
                     ) : isStudentIncorrect ? (
-                      <span style={{ color: '#f87171', fontWeight: 900, fontSize: '1.05rem' }}>✗</span>
+                      <span style={{ color: '#ef4444', fontWeight: 900, fontSize: '1.05rem' }}>✗</span>
                     ) : null
                   ) : (
                     <Box sx={{
                       width: 17, height: 17,
                       borderRadius: '50%',
-                      border: isSelected ? '5px solid #14b8a6' : '2px solid rgba(255,255,255,0.22)',
+                      border: isSelected ? `5px solid ${p.primarySolid}` : `2px solid ${p.isDark ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.24)'}`,
                       transition: 'all 0.18s ease',
                       bgcolor: 'transparent'
                     }} />
@@ -222,14 +258,14 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
               mt: 1.5,
               p: 1.5,
               borderRadius: 2,
-              bgcolor: 'rgba(245, 158, 11, 0.1)',
-              border: '1px solid rgba(245, 158, 11, 0.3)',
+              bgcolor: p.warnBg,
+              border: `1px solid ${p.warnBorder}`,
             }}
           >
-            <Typography variant="caption" sx={{ color: '#fcd34d', fontWeight: 700, display: 'block', mb: 0.25 }}>
+            <Typography variant="caption" sx={{ color: p.warn, fontWeight: 700, display: 'block', mb: 0.25 }}>
               Por que errei?
             </Typography>
-            <Typography variant="body2" sx={{ color: '#fef3c7', fontSize: '0.84rem', lineHeight: 1.45 }}>
+            <Typography variant="body2" sx={{ color: p.warnText, fontSize: '0.84rem', lineHeight: 1.45 }}>
               {q.explanation
                 ? q.explanation
                 : `Resposta correta: "${q.correct || q.a}". ${q.translation ? `(${q.translation})` : 'Observe a estrutura da frase e revise esta questão no Caderno de Erros.'}`}
@@ -246,13 +282,13 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
         <Box sx={{
           py: 1.15,
           px: 1.6,
-          backgroundColor: 'rgba(20, 184, 166, 0.06)',
-          borderLeft: '3px solid #14b8a6',
+          backgroundColor: p.primaryBg,
+          borderLeft: `3px solid ${p.primarySolid}`,
           borderRadius: 2,
           mb: 1.5,
         }}>
-          <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.45, color: '#cbd5e1', fontSize: '0.86rem' }}>
-            <strong style={{ color: '#2dd4bf', marginRight: 6 }}>Contexto:</strong>
+          <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.45, color: p.textSoft, fontSize: '0.86rem' }}>
+            <strong style={{ color: p.primary, marginRight: 6 }}>Contexto:</strong>
             {text}
           </Typography>
         </Box>
@@ -266,18 +302,24 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
           alignItems: 'center',
           mb: 1.5,
           pb: 1,
-          borderBottom: '1px solid rgba(255,255,255,0.06)',
+          borderBottom: `1px solid ${p.borderSoft}`,
           flexWrap: 'wrap',
           gap: 1
         }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#2dd4bf', fontSize: '0.84rem' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: p.primary, fontSize: '0.84rem' }}>
               Questão {currentStep + 1} de {total}
             </Typography>
             <Chip
               label={`${answeredCount}/${total} respondidas`}
               size="small"
-              sx={{ height: 22, bgcolor: answeredCount === total ? 'rgba(34, 197, 94, 0.15)' : 'rgba(255,255,255,0.06)', color: answeredCount === total ? '#4ade80' : 'rgba(255,255,255,0.65)', fontWeight: 700, fontSize: '0.68rem' }}
+              sx={{
+                height: 22,
+                bgcolor: answeredCount === total ? p.successBg : p.surfaceInset,
+                color: answeredCount === total ? p.successText : p.textMuted,
+                fontWeight: 700,
+                fontSize: '0.68rem',
+              }}
             />
           </Box>
 
@@ -293,9 +335,9 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                 textTransform: 'none',
                 py: 0.4,
                 px: 1.5,
-                bgcolor: mode === 'carousel' ? '#00b4d8' : 'transparent',
-                borderColor: 'rgba(0, 180, 216, 0.4)',
-                color: mode === 'carousel' ? '#fff' : '#00b4d8'
+                bgcolor: mode === 'carousel' ? p.primarySolid : 'transparent',
+                borderColor: p.primaryBorder,
+                color: mode === 'carousel' ? '#fff' : p.primary,
               }}
             >
               ⬅️ ➡️ Passando pro lado
@@ -311,9 +353,9 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                 textTransform: 'none',
                 py: 0.4,
                 px: 1.5,
-                bgcolor: mode === 'list' ? '#00b4d8' : 'transparent',
-                borderColor: 'rgba(255,255,255,0.2)',
-                color: mode === 'list' ? '#fff' : 'rgba(255,255,255,0.6)'
+                bgcolor: mode === 'list' ? p.primarySolid : 'transparent',
+                borderColor: mode === 'list' ? p.primarySolid : p.border,
+                color: mode === 'list' ? '#fff' : p.textMuted,
               }}
             >
               📑 Ver Todas
@@ -336,8 +378,8 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                   width: isCurrent ? 28 : 10,
                   height: 10,
                   borderRadius: 5,
-                  bgcolor: isCurrent ? '#00b4d8' : isAns ? '#48c78e' : 'rgba(255,255,255,0.15)',
-                  boxShadow: isCurrent ? '0 0 10px rgba(0,180,216,0.6)' : 'none',
+                  bgcolor: isCurrent ? p.primarySolid : isAns ? '#10b981' : (p.isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.16)'),
+                  boxShadow: isCurrent ? '0 0 10px rgba(79,70,229,0.4)' : 'none',
                   cursor: 'pointer',
                   transition: 'all 0.25s ease',
                   '&:hover': { transform: 'scale(1.2)' }
@@ -355,7 +397,7 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
           {renderSingleQuestion(questions[currentStep], currentStep)}
 
           {/* Carousel Footer Navigation */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.25, mt: 2, pt: 1.5, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.25, mt: 2, pt: 1.5, borderTop: `1px solid ${p.borderSoft}` }}>
             <Button
               variant="outlined"
               disabled={currentStep === 0}
@@ -364,12 +406,13 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                 borderRadius: 3,
                 fontWeight: 800,
                 textTransform: 'none',
-                color: '#fff',
-                borderColor: 'rgba(255,255,255,0.2)',
+                color: p.text,
+                borderColor: p.border,
                 px: { xs: 1.75, sm: 3 },
                 py: 0.9,
                 fontSize: { xs: '0.82rem', sm: '0.9rem' },
-                '&:hover': { borderColor: '#00b4d8', bgcolor: 'rgba(0,180,216,0.08)' }
+                '&:hover': { borderColor: p.primarySolid, bgcolor: p.primaryBg },
+                '&.Mui-disabled': { color: p.disabledText, borderColor: p.borderSoft },
               }}
             >
               Anterior
@@ -383,12 +426,12 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
                   borderRadius: 3,
                   fontWeight: 800,
                   textTransform: 'none',
-                  bgcolor: '#14b8a6',
-                  color: '#041214',
+                  bgcolor: p.primarySolid,
+                  color: '#fff',
                   px: { xs: 1.75, sm: 3 },
                   py: 0.9,
                   fontSize: { xs: '0.82rem', sm: '0.9rem' },
-                  '&:hover': { bgcolor: '#2dd4bf' }
+                  '&:hover': { bgcolor: '#4338ca' }
                 }}
               >
                 Próxima →
@@ -397,7 +440,7 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
               <Chip
                 label="✓ Última questão"
                 size="small"
-                sx={{ bgcolor: 'rgba(72, 199, 142, 0.15)', color: '#48c78e', fontWeight: 800, border: '1px solid rgba(72,199,142,0.3)' }}
+                sx={{ bgcolor: p.successBg, color: p.successText, fontWeight: 800, border: '1px solid rgba(16,185,129,0.32)' }}
               />
             )}
           </Box>
@@ -415,12 +458,13 @@ function QuizRenderer({ exercise, answers, setAnswers, validation }) {
 
 // --- Text (reading) ---
 function TextRenderer({ exercise }) {
+  const p = useExPalette();
   return (
-    <Box sx={{ p: { xs: 2, sm: 3.5 }, backgroundColor: 'rgba(0, 180, 216, 0.04)', borderLeft: '4px solid #00b4d8', borderRadius: 3, mb: 3, animation: 'fadeIn 0.3s ease' }}>
-      <Typography variant="subtitle2" sx={{ color: '#00b4d8', mb: 2, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+    <Box sx={{ p: { xs: 2, sm: 3.5 }, backgroundColor: p.primaryBg, borderLeft: `4px solid ${p.primarySolid}`, borderRadius: 3, mb: 3, animation: 'fadeIn 0.3s ease' }}>
+      <Typography variant="subtitle2" sx={{ color: p.primary, mb: 2, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
         📖 Reading Passage:
       </Typography>
-      <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.9, color: '#f1f5f9', fontSize: '1.08rem' }}>
+      <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.9, color: p.text, fontSize: '1.08rem' }}>
         {exercise.content?.text || 'Sem texto disponível.'}
       </Typography>
     </Box>
@@ -429,6 +473,7 @@ function TextRenderer({ exercise }) {
 
 // --- Gap-fill ---
 function GapFillRenderer({ exercise, answers, setAnswers }) {
+  const p = useExPalette();
   let text = exercise.sentence || '';
   const elements = [];
   let currentPos = 0;
@@ -438,7 +483,7 @@ function GapFillRenderer({ exercise, answers, setAnswers }) {
     if (text.substr(i, 3) === '___') {
       if (i > currentPos) {
         elements.push(
-          <Typography key={`text-${gapIndex}`} component="span" sx={{ color: '#f1f5f9', fontSize: '1.1rem', lineHeight: '2.5', fontWeight: 500 }}>
+          <Typography key={`text-${gapIndex}`} component="span" sx={{ color: p.text, fontSize: '1.1rem', lineHeight: '2.5', fontWeight: 500 }}>
             {text.substring(currentPos, i)}
           </Typography>
         );
@@ -451,20 +496,20 @@ function GapFillRenderer({ exercise, answers, setAnswers }) {
             onChange={(e) => setAnswers({ ...answers, [activeGapIndex]: e.target.value })}
             displayEmpty
             sx={{
-              color: '#00b4d8',
+              color: p.primary,
               fontWeight: 800,
               fontSize: '0.95rem',
-              bgcolor: 'rgba(0, 180, 216, 0.06)',
+              bgcolor: p.primaryBg,
               borderRadius: 3,
               height: 38,
-              '.MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(0, 180, 216, 0.25)' },
-              '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#00b4d8' },
-              '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#00b4d8' },
-              '.MuiSvgIcon-root': { color: '#00b4d8' }
+              '.MuiOutlinedInput-notchedOutline': { borderColor: p.primaryBorder },
+              '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: p.primarySolid },
+              '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: p.primarySolid },
+              '.MuiSvgIcon-root': { color: p.primary }
             }}
           >
             <MenuItem value="" disabled>
-              <em style={{ color: 'rgba(255,255,255,0.3)', fontStyle: 'normal' }}>Selecione...</em>
+              <em style={{ color: p.textDim, fontStyle: 'normal' }}>Selecione...</em>
             </MenuItem>
             {exercise.gaps?.[gapIndex]?.options.map((opt) => (
               <MenuItem key={opt} value={opt} sx={{ fontWeight: 600 }}>{opt}</MenuItem>
@@ -479,15 +524,15 @@ function GapFillRenderer({ exercise, answers, setAnswers }) {
   }
   if (currentPos < text.length) {
     elements.push(
-      <Typography key="text-end" component="span" sx={{ color: '#f1f5f9', fontSize: '1.1rem', lineHeight: '2.5', fontWeight: 500 }}>
+      <Typography key="text-end" component="span" sx={{ color: p.text, fontSize: '1.1rem', lineHeight: '2.5', fontWeight: 500 }}>
         {text.substring(currentPos)}
       </Typography>
     );
   }
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3.5 }, backgroundColor: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 3, mb: 3, animation: 'fadeIn 0.3s ease' }}>
-      <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.4)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, display: 'block', mb: 2 }}>
+    <Box sx={{ p: { xs: 2, sm: 3.5 }, backgroundColor: p.surfaceSubtle, border: `1px solid ${p.borderSoft}`, borderRadius: 3, mb: 3, animation: 'fadeIn 0.3s ease' }}>
+      <Typography variant="caption" sx={{ color: p.textMuted, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8, display: 'block', mb: 2 }}>
         ✏️ Complete as lacunas com as palavras correspondentes:
       </Typography>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, py: 1 }}>
@@ -499,6 +544,7 @@ function GapFillRenderer({ exercise, answers, setAnswers }) {
 
 // --- Writing (open response) ---
 function WritingRenderer({ exercise, answers, setAnswers, validation }) {
+  const p = useExPalette();
   const prompt = exercise.content?.prompt || '';
   const tips = exercise.content?.tips || [];
   const minWords = exercise.content?.minWords || 0;
@@ -509,21 +555,21 @@ function WritingRenderer({ exercise, answers, setAnswers, validation }) {
 
   return (
     <Box sx={{ mb: 3, animation: 'fadeIn 0.3s ease' }}>
-      <Box sx={{ p: 3, backgroundColor: 'rgba(179, 136, 255, 0.05)', borderLeft: '4px solid #b388ff', borderRadius: 3.5, mb: 3 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#b388ff', mb: 1, textTransform: 'uppercase', letterSpacing: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box sx={{ p: 3, backgroundColor: p.primaryBg, borderLeft: `4px solid ${p.primarySolid}`, borderRadius: 3.5, mb: 3 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: p.primary, mb: 1, textTransform: 'uppercase', letterSpacing: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
           ✍️ Writing Instructions:
         </Typography>
-        <Typography variant="body1" sx={{ color: '#f1f5f9', fontSize: '1.02rem', lineHeight: 1.7 }}>{prompt}</Typography>
+        <Typography variant="body1" sx={{ color: p.text, fontSize: '1.02rem', lineHeight: 1.7 }}>{prompt}</Typography>
       </Box>
 
       {tips.length > 0 && (
-        <Box sx={{ mb: 3.5, p: 2.5, bgcolor: 'rgba(255,255,255,0.02)', borderRadius: 3, border: '1px solid rgba(255,255,255,0.05)' }}>
-          <Typography variant="caption" sx={{ fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.8, display: 'block', mb: 1.5 }}>
+        <Box sx={{ mb: 3.5, p: 2.5, bgcolor: p.surfaceSubtle, borderRadius: 3, border: `1px solid ${p.borderSoft}` }}>
+          <Typography variant="caption" sx={{ fontWeight: 800, color: p.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, display: 'block', mb: 1.5 }}>
             💡 Suggested Vocabulary & Tips:
           </Typography>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             {tips.map((tip, i) => (
-              <Chip key={i} label={tip} size="small" variant="outlined" sx={{ color: '#b388ff', borderColor: 'rgba(179, 136, 255, 0.3)', fontWeight: 600, fontSize: '0.78rem' }} />
+              <Chip key={i} label={tip} size="small" variant="outlined" sx={{ color: p.primary, borderColor: p.primaryBorder, fontWeight: 600, fontSize: '0.78rem' }} />
             ))}
           </Box>
         </Box>
@@ -542,22 +588,22 @@ function WritingRenderer({ exercise, answers, setAnswers, validation }) {
             fontFamily: '"Inter", sans-serif',
             fontSize: '1.05rem',
             lineHeight: 1.8,
-            color: '#fff',
-            bgcolor: 'rgba(0,0,0,0.25)',
-            border: '1px solid rgba(255,255,255,0.08)',
+            color: p.text,
+            bgcolor: p.surfaceInset,
+            border: `1px solid ${p.border}`,
             '& fieldset': { borderColor: 'transparent' },
             '&:hover fieldset': { borderColor: 'transparent' },
             '&.Mui-focused fieldset': { borderColor: 'transparent' },
-            borderBottom: isTargetReached ? '3px solid #48c78e' : '3px solid rgba(179, 136, 255, 0.4)'
+            borderBottom: isTargetReached ? '3px solid #10b981' : `3px solid ${p.primaryBorder}`
           }
         }}
       />
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Box sx={{ width: 100, height: 6, bgcolor: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden' }}>
-            <Box sx={{ width: `${progressVal}%`, height: '100%', bgcolor: isTargetReached ? '#48c78e' : '#b388ff', transition: 'width 0.3s ease' }} />
+          <Box sx={{ width: 100, height: 6, bgcolor: p.borderSoft, borderRadius: 3, overflow: 'hidden' }}>
+            <Box sx={{ width: `${progressVal}%`, height: '100%', bgcolor: isTargetReached ? '#10b981' : p.primarySolid, transition: 'width 0.3s ease' }} />
           </Box>
-          <Typography variant="caption" sx={{ fontWeight: 800, color: isTargetReached ? '#48c78e' : '#ffb74d' }}>
+          <Typography variant="caption" sx={{ fontWeight: 800, color: isTargetReached ? (p.isDark ? '#34d399' : '#047857') : p.warn }}>
             {wc} palavra{wc !== 1 ? 's' : ''} {minWords > 0 ? `(mínimo: ${minWords})` : ''}
           </Typography>
         </Box>
@@ -566,7 +612,7 @@ function WritingRenderer({ exercise, answers, setAnswers, validation }) {
           <Chip
             label="✓ Mínimo atingido"
             size="small"
-            sx={{ bgcolor: 'rgba(72, 199, 142, 0.12)', color: '#48c78e', border: '1px solid rgba(72, 199, 142, 0.2)', fontWeight: 800 }}
+            sx={{ bgcolor: p.successBg, color: p.successText, border: '1px solid rgba(16, 185, 129, 0.3)', fontWeight: 800 }}
           />
         )}
       </Box>
@@ -577,14 +623,14 @@ function WritingRenderer({ exercise, answers, setAnswers, validation }) {
             mt: 2.5,
             p: 2,
             borderRadius: 2.5,
-            bgcolor: 'rgba(20, 184, 166, 0.08)',
-            border: '1px solid rgba(45, 212, 191, 0.3)',
+            bgcolor: p.successBg,
+            border: '1px solid rgba(16, 185, 129, 0.32)',
           }}
         >
-          <Typography variant="caption" sx={{ color: '#5eead4', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, display: 'block', mb: 0.75 }}>
+          <Typography variant="caption" sx={{ color: p.successText, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.6, display: 'block', mb: 0.75 }}>
             Resposta-Modelo (Referência para comparação)
           </Typography>
-          <Typography variant="body2" sx={{ color: '#e2e8f0', lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
+          <Typography variant="body2" sx={{ color: p.textSoft, lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>
             {exercise.content?.modelAnswer
               ? exercise.content.modelAnswer
               : tips.length > 0
@@ -599,6 +645,7 @@ function WritingRenderer({ exercise, answers, setAnswers, validation }) {
 
 // --- True / False ---
 function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
+  const p = useExPalette();
   const text = exercise.content?.text || '';
   const statements = exercise.content?.statements || [];
   const [playingIdx, setPlayingIdx] = useState(null);
@@ -626,17 +673,17 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
         p: { xs: 2.5, md: 3 },
         mb: 2,
         background: isCorrect === true
-          ? 'rgba(72, 199, 142, 0.05)'
+          ? p.successBg
           : isCorrect === false
-          ? 'rgba(255, 90, 121, 0.05)'
-          : 'rgba(255,255,255,0.01)',
+          ? p.errorBg
+          : p.cardBg,
         border: '1.5px solid',
         borderColor: validation
-          ? (isCorrect ? 'rgba(72, 199, 142, 0.5)' : 'rgba(255, 90, 121, 0.5)')
-          : 'rgba(255,255,255,0.08)',
-        borderLeft: validation ? `5px solid ${isCorrect ? '#48c78e' : '#ff5a79'}` : '1.5px solid rgba(255,255,255,0.08)',
+          ? (isCorrect ? 'rgba(16, 185, 129, 0.5)' : 'rgba(239, 68, 68, 0.5)')
+          : p.border,
+        borderLeft: validation ? `5px solid ${isCorrect ? '#10b981' : '#ef4444'}` : `1.5px solid ${p.border}`,
         borderRadius: 4,
-        boxShadow: validation && isCorrect ? '0 0 15px rgba(72, 199, 142, 0.1)' : 'none',
+        boxShadow: validation && isCorrect ? '0 0 15px rgba(16, 185, 129, 0.1)' : 'none',
         transition: 'all 0.3s ease',
       }}>
         <Box sx={{
@@ -647,8 +694,8 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
           gap: 1.5,
           mb: 2.5
         }}>
-          <Typography variant="body1" sx={{ fontWeight: 800, color: '#fff', fontSize: { xs: '1.02rem', md: '1.12rem' }, lineHeight: 1.5, flex: 1 }}>
-            <span style={{ color: '#00b4d8', marginRight: '8px' }}>{idx + 1}.</span> {st.statement}
+          <Typography variant="body1" sx={{ fontWeight: 800, color: p.text, fontSize: { xs: '1.02rem', md: '1.12rem' }, lineHeight: 1.5, flex: 1 }}>
+            <span style={{ color: p.primary, marginRight: '8px' }}>{idx + 1}.</span> {st.statement}
           </Typography>
 
           {/* Action buttons: Normal, Lento, Dica */}
@@ -674,11 +721,11 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
                   fontSize: '0.75rem',
                   fontWeight: 800,
                   textTransform: 'none',
-                  color: isPlayingNormal ? '#fff' : '#00b4d8',
-                  bgcolor: isPlayingNormal ? '#00b4d8' : 'rgba(0, 180, 216, 0.08)',
-                  borderColor: 'rgba(0, 180, 216, 0.3)',
-                  boxShadow: isPlayingNormal ? '0 0 10px rgba(0, 180, 216, 0.4)' : 'none',
-                  '&:hover': { bgcolor: '#00b4d8', color: '#fff' }
+                  color: isPlayingNormal ? '#fff' : p.primary,
+                  bgcolor: isPlayingNormal ? p.primarySolid : p.primaryBg,
+                  borderColor: p.primaryBorder,
+                  boxShadow: isPlayingNormal ? '0 0 10px rgba(79, 70, 229, 0.35)' : 'none',
+                  '&:hover': { bgcolor: p.primarySolid, color: '#fff' }
                 }}
               >
                 🔊 {isPlayingNormal ? 'Tocando...' : 'Normal'}
@@ -698,11 +745,11 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
                   fontSize: '0.75rem',
                   fontWeight: 800,
                   textTransform: 'none',
-                  color: isPlayingSlow ? '#fff' : '#48c78e',
-                  bgcolor: isPlayingSlow ? '#48c78e' : 'rgba(72, 199, 142, 0.08)',
-                  borderColor: 'rgba(72, 199, 142, 0.3)',
-                  boxShadow: isPlayingSlow ? '0 0 10px rgba(72, 199, 142, 0.4)' : 'none',
-                  '&:hover': { bgcolor: '#48c78e', color: '#fff' }
+                  color: isPlayingSlow ? '#fff' : p.successText,
+                  bgcolor: isPlayingSlow ? '#10b981' : p.successBg,
+                  borderColor: 'rgba(16, 185, 129, 0.35)',
+                  boxShadow: isPlayingSlow ? '0 0 10px rgba(16, 185, 129, 0.35)' : 'none',
+                  '&:hover': { bgcolor: '#10b981', color: '#fff' }
                 }}
               >
                 🐢 {isPlayingSlow ? 'Lento...' : 'Lento'}
@@ -722,10 +769,10 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
                   fontSize: '0.75rem',
                   fontWeight: 800,
                   textTransform: 'none',
-                  color: isHintOpen ? '#fff' : '#fbbf24',
-                  bgcolor: isHintOpen ? '#f59e0b' : 'rgba(251, 191, 36, 0.1)',
-                  borderColor: isHintOpen ? '#f59e0b' : 'rgba(251, 191, 36, 0.4)',
-                  boxShadow: isHintOpen ? '0 0 10px rgba(245, 158, 11, 0.5)' : 'none',
+                  color: isHintOpen ? '#fff' : p.warn,
+                  bgcolor: isHintOpen ? '#f59e0b' : p.warnBg,
+                  borderColor: isHintOpen ? '#f59e0b' : p.warnBorder,
+                  boxShadow: isHintOpen ? '0 0 10px rgba(245, 158, 11, 0.45)' : 'none',
                   '&:hover': {
                     bgcolor: '#f59e0b',
                     color: '#fff',
@@ -739,15 +786,15 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
           </Box>
         </Box>
 
-        {/* Balão com a Dica e Tradução (Speech Bubble com seta apontando pro botão) */}
+        {/* Balão com a Dica e Tradução */}
         {isHintOpen && (
           <Box sx={{
             mb: 2.5,
             p: 2,
             borderRadius: 3.5,
-            bgcolor: '#0f172a',
-            border: '1.5px solid rgba(251, 191, 36, 0.55)',
-            boxShadow: '0 8px 30px rgba(0,0,0,0.65), 0 0 16px rgba(251, 191, 36, 0.2)',
+            bgcolor: p.isDark ? '#0f172a' : '#fffbeb',
+            border: `1.5px solid ${p.warnBorder}`,
+            boxShadow: p.isDark ? '0 8px 30px rgba(0,0,0,0.65), 0 0 16px rgba(251, 191, 36, 0.2)' : '0 8px 24px rgba(217, 119, 6, 0.12)',
             position: 'relative',
             animation: 'fadeIn 0.2s ease',
             '&::before': {
@@ -759,17 +806,17 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
               height: 0,
               borderLeft: '8px solid transparent',
               borderRight: '8px solid transparent',
-              borderBottom: '8px solid rgba(251, 191, 36, 0.7)'
+              borderBottom: `8px solid ${p.warnBorder}`
             }
           }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.2, borderBottom: '1px solid rgba(255,255,255,0.08)', pb: 0.8 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#fbbf24', display: 'flex', alignItems: 'center', gap: 0.8, fontSize: '0.88rem' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.2, borderBottom: `1px solid ${p.borderSoft}`, pb: 0.8 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: p.warn, display: 'flex', alignItems: 'center', gap: 0.8, fontSize: '0.88rem' }}>
                 💡 Balão de Dica & Tradução
               </Typography>
               <IconButton
                 size="small"
                 onClick={() => setOpenHintIdx(null)}
-                sx={{ color: 'rgba(255,255,255,0.5)', p: 0.3, '&:hover': { color: '#fff' } }}
+                sx={{ color: p.textMuted, p: 0.3, '&:hover': { color: p.text } }}
               >
                 <span style={{ fontSize: '13px', lineHeight: 1 }}>✕</span>
               </IconButton>
@@ -777,20 +824,20 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
 
             {st.translation && (
               <Box sx={{ mb: 1.2 }}>
-                <Typography variant="caption" sx={{ color: '#00b4d8', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5, display: 'block', mb: 0.3 }}>
+                <Typography variant="caption" sx={{ color: p.primary, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5, display: 'block', mb: 0.3 }}>
                   🇧🇷 Tradução:
                 </Typography>
-                <Typography variant="body2" sx={{ color: '#f1f5f9', fontWeight: 600, fontSize: '0.92rem', lineHeight: 1.5 }}>
+                <Typography variant="body2" sx={{ color: p.text, fontWeight: 600, fontSize: '0.92rem', lineHeight: 1.5 }}>
                   {st.translation}
                 </Typography>
               </Box>
             )}
 
             <Box>
-              <Typography variant="caption" sx={{ color: '#48c78e', fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5, display: 'block', mb: 0.3 }}>
+              <Typography variant="caption" sx={{ color: p.successText, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5, display: 'block', mb: 0.3 }}>
                 📝 Explicação Gramatical:
               </Typography>
-              <Typography variant="body2" sx={{ color: '#cbd5e1', display: 'block', lineHeight: 1.5, fontWeight: 500, fontSize: '0.86rem' }}>
+              <Typography variant="body2" sx={{ color: p.textSoft, display: 'block', lineHeight: 1.5, fontWeight: 500, fontSize: '0.86rem' }}>
                 {st.explanation || 'Analise a estrutura verbal e o contexto temporal para identificar se a afirmação está correta (True) ou incorreta (False).'}
               </Typography>
             </Box>
@@ -803,31 +850,31 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
             const isSelected = selected === val;
             const isThisCorrect = validation && st.correct === val;
             
-            let borderColor = 'rgba(255, 255, 255, 0.08)';
-            let bgcolor = 'rgba(255, 255, 255, 0.02)';
-            let color = '#cbd5e1';
+            let borderColor = p.border;
+            let bgcolor = p.surfaceSubtle;
+            let color = p.textSoft;
             let shadow = 'none';
 
             if (isSelected && !validation) {
-              borderColor = val ? '#48c78e' : '#ff8fa3';
-              bgcolor = val ? 'rgba(72, 199, 142, 0.12)' : 'rgba(255, 143, 163, 0.12)';
-              color = '#fff';
-              shadow = val ? '0 0 15px rgba(72, 199, 142, 0.25)' : '0 0 15px rgba(255, 143, 163, 0.25)';
+              borderColor = val ? '#10b981' : '#ef4444';
+              bgcolor = val ? p.successBg : p.errorBg;
+              color = val ? p.successText : p.errorText;
+              shadow = val ? '0 0 12px rgba(16, 185, 129, 0.2)' : '0 0 12px rgba(239, 68, 68, 0.2)';
             }
 
             if (validation) {
               if (isThisCorrect) {
-                borderColor = '#48c78e';
-                bgcolor = 'rgba(72, 199, 142, 0.18)';
-                color = '#a5d6a7';
-                shadow = '0 0 12px rgba(72, 199, 142, 0.2)';
+                borderColor = '#10b981';
+                bgcolor = p.successBg;
+                color = p.successText;
+                shadow = '0 0 12px rgba(16, 185, 129, 0.16)';
               } else if (isSelected && !isCorrect) {
-                borderColor = '#ff8fa3';
-                bgcolor = 'rgba(255, 143, 163, 0.18)';
-                color = '#ffcbd5';
+                borderColor = '#ef4444';
+                bgcolor = p.errorBg;
+                color = p.errorText;
               } else {
-                bgcolor = 'rgba(255,255,255,0.01)';
-                color = 'rgba(255,255,255,0.2)';
+                bgcolor = p.surfaceSubtle;
+                color = p.textDim;
                 borderColor = 'transparent';
               }
             }
@@ -851,8 +898,8 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
                   border: `1.5px solid ${borderColor}`,
                   boxShadow: shadow,
                   '&:hover': {
-                    bgcolor: validation ? bgcolor : (val ? 'rgba(72, 199, 142, 0.15)' : 'rgba(255, 143, 163, 0.15)'),
-                    border: validation ? borderColor : `1.5px solid ${val ? '#48c78e' : '#ff8fa3'}`,
+                    bgcolor: validation ? bgcolor : (val ? p.successBg : p.errorBg),
+                    border: validation ? borderColor : `1.5px solid ${val ? '#10b981' : '#ef4444'}`,
                     transform: validation ? 'none' : 'translateY(-1px)'
                   },
                   '&.Mui-disabled': { bgcolor, color, opacity: 1 },
@@ -869,13 +916,13 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
             mt: 2,
             p: 1.5,
             borderRadius: 2.5,
-            bgcolor: isCorrect ? 'rgba(72, 199, 142, 0.1)' : 'rgba(255, 90, 121, 0.1)',
-            border: `1px solid ${isCorrect ? 'rgba(72, 199, 142, 0.2)' : 'rgba(255, 90, 121, 0.2)'}`,
+            bgcolor: isCorrect ? p.successBg : p.errorBg,
+            border: `1px solid ${isCorrect ? 'rgba(16, 185, 129, 0.28)' : 'rgba(239, 68, 68, 0.28)'}`,
             display: 'flex',
             alignItems: 'center',
             gap: 1
           }}>
-            <Typography variant="body2" sx={{ fontWeight: 800, color: isCorrect ? '#48c78e' : '#ff5a79', fontSize: '0.85rem' }}>
+            <Typography variant="body2" sx={{ fontWeight: 800, color: isCorrect ? p.successText : p.errorText, fontSize: '0.85rem' }}>
               {isCorrect ? '✅ Resposta correta! Parabéns.' : `❌ Incorreto! A resposta certa é: ${st.correct ? 'True (Verdadeiro)' : 'False (Falso)'}`}
             </Typography>
           </Box>
@@ -889,18 +936,18 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
       {text && (
         <Box sx={{
           p: 3,
-          backgroundColor: 'rgba(72, 199, 142, 0.04)',
-          borderLeft: '4px solid #48c78e',
+          backgroundColor: p.successBg,
+          borderLeft: '4px solid #10b981',
           borderRadius: 3.5,
           mb: 3,
-          boxShadow: '0 4px 20px rgba(0,0,0,0.15)'
+          boxShadow: p.isDark ? '0 4px 20px rgba(0,0,0,0.15)' : '0 2px 12px rgba(15,23,42,0.04)'
         }}>
           <Box sx={{ mb: 1.5 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#48c78e', textTransform: 'uppercase', letterSpacing: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, color: p.successText, textTransform: 'uppercase', letterSpacing: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
               📖 Contexto de Leitura:
             </Typography>
           </Box>
-          <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#f1f5f9', fontSize: '1.02rem' }}>
+          <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: p.text, fontSize: '1.02rem' }}>
             {text}
           </Typography>
         </Box>
@@ -914,18 +961,18 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
           alignItems: 'center',
           mb: 2.5,
           pb: 1.5,
-          borderBottom: '1px solid rgba(255,255,255,0.06)',
+          borderBottom: `1px solid ${p.borderSoft}`,
           flexWrap: 'wrap',
           gap: 1.5
         }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 900, color: '#00b4d8', fontSize: '0.88rem' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 900, color: p.primary, fontSize: '0.88rem' }}>
               🎯 Afirmação {currentStep + 1} de {total}
             </Typography>
             <Chip
               label={`${answeredCount}/${total} respondidas`}
               size="small"
-              sx={{ bgcolor: answeredCount === total ? 'rgba(72, 199, 142, 0.15)' : 'rgba(255,255,255,0.06)', color: answeredCount === total ? '#48c78e' : 'rgba(255,255,255,0.6)', fontWeight: 800, fontSize: '0.68rem' }}
+              sx={{ bgcolor: answeredCount === total ? p.successBg : p.surfaceInset, color: answeredCount === total ? p.successText : p.textMuted, fontWeight: 800, fontSize: '0.68rem' }}
             />
           </Box>
 
@@ -941,9 +988,9 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
                 textTransform: 'none',
                 py: 0.4,
                 px: 1.5,
-                bgcolor: mode === 'carousel' ? '#00b4d8' : 'transparent',
-                borderColor: 'rgba(0, 180, 216, 0.4)',
-                color: mode === 'carousel' ? '#fff' : '#00b4d8'
+                bgcolor: mode === 'carousel' ? p.primarySolid : 'transparent',
+                borderColor: p.primaryBorder,
+                color: mode === 'carousel' ? '#fff' : p.primary
               }}
             >
               ⬅️ ➡️ Passando pro lado
@@ -959,9 +1006,9 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
                 textTransform: 'none',
                 py: 0.4,
                 px: 1.5,
-                bgcolor: mode === 'list' ? '#00b4d8' : 'transparent',
-                borderColor: 'rgba(255,255,255,0.2)',
-                color: mode === 'list' ? '#fff' : 'rgba(255,255,255,0.6)'
+                bgcolor: mode === 'list' ? p.primarySolid : 'transparent',
+                borderColor: mode === 'list' ? p.primarySolid : p.border,
+                color: mode === 'list' ? '#fff' : p.textMuted
               }}
             >
               📑 Ver Todas
@@ -984,8 +1031,8 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
                   width: isCurrent ? 28 : 10,
                   height: 10,
                   borderRadius: 5,
-                  bgcolor: isCurrent ? '#00b4d8' : isAns ? '#48c78e' : 'rgba(255,255,255,0.15)',
-                  boxShadow: isCurrent ? '0 0 10px rgba(0,180,216,0.6)' : 'none',
+                  bgcolor: isCurrent ? p.primarySolid : isAns ? '#10b981' : (p.isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.16)'),
+                  boxShadow: isCurrent ? '0 0 10px rgba(79,70,229,0.4)' : 'none',
                   cursor: 'pointer',
                   transition: 'all 0.25s ease',
                   '&:hover': { transform: 'scale(1.2)' }
@@ -1003,7 +1050,7 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
           {renderSingleStatement(statements[currentStep], currentStep)}
 
           {/* Carousel Footer Navigation */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 3, pt: 2, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 3, pt: 2, borderTop: `1px solid ${p.borderSoft}` }}>
             <Button
               variant="outlined"
               disabled={currentStep === 0}
@@ -1012,11 +1059,12 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
                 borderRadius: 3,
                 fontWeight: 800,
                 textTransform: 'none',
-                color: '#fff',
-                borderColor: 'rgba(255,255,255,0.2)',
+                color: p.text,
+                borderColor: p.border,
                 px: 3,
                 py: 0.9,
-                '&:hover': { borderColor: '#00b4d8', bgcolor: 'rgba(0,180,216,0.08)' }
+                '&:hover': { borderColor: p.primarySolid, bgcolor: p.primaryBg },
+                '&.Mui-disabled': { color: p.disabledText, borderColor: p.borderSoft },
               }}
             >
               ⬅️ Anterior
@@ -1030,12 +1078,12 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
                   borderRadius: 3,
                   fontWeight: 800,
                   textTransform: 'none',
-                  bgcolor: '#00b4d8',
+                  bgcolor: p.primarySolid,
                   color: '#fff',
                   px: 3,
                   py: 0.9,
-                  boxShadow: '0 4px 15px rgba(0,180,216,0.3)',
-                  '&:hover': { bgcolor: '#0096c7' }
+                  boxShadow: '0 4px 15px rgba(79, 70, 229, 0.25)',
+                  '&:hover': { bgcolor: '#4338ca' }
                 }}
               >
                 Próxima Afirmação ➡️
@@ -1044,7 +1092,7 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
               <Chip
                 label="✓ Todas visualizadas"
                 size="small"
-                sx={{ bgcolor: 'rgba(72, 199, 142, 0.15)', color: '#48c78e', fontWeight: 800, border: '1px solid rgba(72,199,142,0.3)' }}
+                sx={{ bgcolor: p.successBg, color: p.successText, fontWeight: 800, border: '1px solid rgba(16,185,129,0.3)' }}
               />
             )}
           </Box>
@@ -1058,6 +1106,7 @@ function TrueFalseRenderer({ exercise, answers, setAnswers, validation }) {
 
 // --- Sentence Order ---
 function SentenceOrderRenderer({ exercise, answers, setAnswers, validation }) {
+  const p = useExPalette();
   const sentences = exercise.content?.sentences || [];
   const instructions = exercise.content?.instructions || 'Reorder the words to build correct sentences.';
 
@@ -1089,44 +1138,44 @@ function SentenceOrderRenderer({ exercise, answers, setAnswers, validation }) {
 
   return (
     <Box sx={{ mb: 3, animation: 'fadeIn 0.3s ease' }}>
-      <Box sx={{ p: 2.5, backgroundColor: 'rgba(255, 183, 77, 0.05)', borderLeft: '4px solid #ffb74d', borderRadius: 3, mb: 3.5 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#ffb74d', textTransform: 'uppercase', letterSpacing: 0.5 }}>🧩 Instructions:</Typography>
-        <Typography variant="body2" sx={{ color: '#f1f5f9', mt: 0.5 }}>{instructions}</Typography>
+      <Box sx={{ p: 2.5, backgroundColor: p.warnBg, borderLeft: '4px solid #f59e0b', borderRadius: 3, mb: 3.5 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: p.warn, textTransform: 'uppercase', letterSpacing: 0.5 }}>🧩 Instructions:</Typography>
+        <Typography variant="body2" sx={{ color: p.textSoft, mt: 0.5 }}>{instructions}</Typography>
       </Box>
 
       {sentences.map((sentence, sIdx) => {
         const st = getState(sIdx);
         const userSentence = st.selected.join(' ');
-        let resultColor = '#ffb74d';
+        let resultColor = '#f59e0b';
         let isCorrect = false;
         
         if (validation) {
           isCorrect = userSentence.trim().toLowerCase() === sentence.correct.trim().toLowerCase();
-          resultColor = isCorrect ? '#48c78e' : '#ff5a79';
+          resultColor = isCorrect ? '#10b981' : '#ef4444';
         }
 
         return (
           <Card key={sIdx} sx={{
             p: 3, mb: 3.5,
-            background: 'rgba(255,255,255,0.01)',
-            border: '1px solid rgba(255,255,255,0.06)',
+            background: p.cardBg,
+            border: `1px solid ${p.borderSoft}`,
             borderLeft: `4px solid ${resultColor}`,
             borderRadius: 4,
             transition: 'border-color 0.3s',
           }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 2, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 2, color: p.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 }}>
               Sentence {sIdx + 1}:
             </Typography>
 
             {/* Answer area */}
             <Box sx={{
               minHeight: 58, p: 2, mb: 2.5,
-              border: '2px dashed rgba(255,255,255,0.12)', borderRadius: 3,
+              border: `2px dashed ${p.border}`, borderRadius: 3,
               display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center',
-              bgcolor: 'rgba(0,0,0,0.2)',
+              bgcolor: p.surfaceInset,
             }}>
               {st.selected.length === 0 && (
-                <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.3)', fontStyle: 'italic' }}>
+                <Typography variant="body2" sx={{ color: p.textDim, fontStyle: 'italic' }}>
                   Click on the words below to build the sentence...
                 </Typography>
               )}
@@ -1136,14 +1185,14 @@ function SentenceOrderRenderer({ exercise, answers, setAnswers, validation }) {
                   label={word}
                   onClick={() => !validation && removeWord(sIdx, wIdx)}
                   sx={{
-                    bgcolor: validation ? (isCorrect ? 'rgba(72, 199, 142, 0.15)' : 'rgba(255, 90, 121, 0.15)') : '#00b4d8',
-                    color: validation ? (isCorrect ? '#48c78e' : '#ffcbd5') : '#fff',
-                    border: `1px solid ${validation ? (isCorrect ? '#48c78e' : '#ff5a79') : 'transparent'}`,
+                    bgcolor: validation ? (isCorrect ? p.successBg : p.errorBg) : p.primarySolid,
+                    color: validation ? (isCorrect ? p.successText : p.errorText) : '#fff',
+                    border: `1px solid ${validation ? (isCorrect ? '#10b981' : '#ef4444') : 'transparent'}`,
                     fontWeight: 800,
                     borderRadius: 2.5,
                     cursor: validation ? 'default' : 'pointer',
-                    boxShadow: !validation ? '0 2px 8px rgba(0, 180, 216, 0.25)' : 'none',
-                    '&:hover': { bgcolor: validation ? undefined : '#0077b6' },
+                    boxShadow: !validation ? '0 2px 8px rgba(79, 70, 229, 0.25)' : 'none',
+                    '&:hover': { bgcolor: validation ? undefined : '#4338ca' },
                   }}
                 />
               ))}
@@ -1161,18 +1210,18 @@ function SentenceOrderRenderer({ exercise, answers, setAnswers, validation }) {
                     cursor: validation ? 'default' : 'pointer',
                     fontWeight: 700,
                     borderRadius: 2.5,
-                    color: '#eee',
-                    borderColor: 'rgba(255,255,255,0.15)',
-                    background: 'rgba(255,255,255,0.02)',
-                    '&:hover': { bgcolor: validation ? undefined : 'rgba(255,255,255,0.06)' },
-                    opacity: validation ? 0.35 : 1,
+                    color: p.text,
+                    borderColor: p.border,
+                    background: p.surface,
+                    '&:hover': { bgcolor: validation ? undefined : p.primaryBg, borderColor: validation ? undefined : p.primarySolid },
+                    opacity: validation ? 0.45 : 1,
                   }}
                 />
               ))}
             </Box>
 
             {!validation && (
-              <Button size="small" onClick={() => resetSentence(sIdx)} sx={{ color: 'rgba(255,255,255,0.4)', textTransform: 'none', fontWeight: 800, '&:hover': { color: '#00b4d8' } }}>
+              <Button size="small" onClick={() => resetSentence(sIdx)} sx={{ color: p.textMuted, textTransform: 'none', fontWeight: 800, '&:hover': { color: p.primary } }}>
                 ↺ Reset sentence
               </Button>
             )}
@@ -1180,10 +1229,10 @@ function SentenceOrderRenderer({ exercise, answers, setAnswers, validation }) {
             {validation && (
               <Box sx={{ mt: 1.5 }}>
                 {isCorrect ? (
-                  <Typography variant="caption" sx={{ color: '#48c78e', fontWeight: 800, fontSize: '0.82rem' }}>✅ Perfect!</Typography>
+                  <Typography variant="caption" sx={{ color: p.successText, fontWeight: 800, fontSize: '0.82rem' }}>✅ Perfect!</Typography>
                 ) : (
-                  <Typography variant="body2" sx={{ color: '#ff5a79', fontWeight: 600 }}>
-                    ❌ Correct: <strong style={{ color: '#48c78e' }}>{sentence.correct}</strong>
+                  <Typography variant="body2" sx={{ color: p.errorText, fontWeight: 600 }}>
+                    ❌ Correct: <strong style={{ color: p.successText }}>{sentence.correct}</strong>
                   </Typography>
                 )}
               </Box>
@@ -1197,6 +1246,7 @@ function SentenceOrderRenderer({ exercise, answers, setAnswers, validation }) {
 
 // --- Matching ---
 function MatchingRenderer({ exercise, answers, setAnswers, validation, shuffledRight }) {
+  const p = useExPalette();
   const pairs = exercise.content?.pairs || [];
   const instructions = exercise.content?.instructions || 'Match the Column A items with the Column B items.';
 
@@ -1226,16 +1276,16 @@ function MatchingRenderer({ exercise, answers, setAnswers, validation, shuffledR
 
   return (
     <Box sx={{ mb: 3, animation: 'fadeIn 0.3s ease' }}>
-      <Box sx={{ p: { xs: 1.8, md: 2.5 }, backgroundColor: 'rgba(0, 180, 216, 0.05)', borderLeft: '4px solid #00b4d8', borderRadius: 3.5, mb: { xs: 2.5, md: 4 } }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#00b4d8', textTransform: 'uppercase', letterSpacing: 0.5, fontSize: { xs: '0.8rem', md: '0.875rem' } }}>🔗 Instructions:</Typography>
-        <Typography variant="body2" sx={{ color: '#eee', mt: 0.5, fontSize: { xs: '0.78rem', md: '0.875rem' } }}>{instructions}</Typography>
+      <Box sx={{ p: { xs: 1.8, md: 2.5 }, backgroundColor: p.primaryBg, borderLeft: `4px solid ${p.primarySolid}`, borderRadius: 3.5, mb: { xs: 2.5, md: 4 } }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 800, color: p.primary, textTransform: 'uppercase', letterSpacing: 0.5, fontSize: { xs: '0.8rem', md: '0.875rem' } }}>🔗 Instructions:</Typography>
+        <Typography variant="body2" sx={{ color: p.textSoft, mt: 0.5, fontSize: { xs: '0.78rem', md: '0.875rem' } }}>{instructions}</Typography>
         {!validation && selectedLeft !== null && (
-          <Typography variant="caption" sx={{ color: '#00b4d8', mt: 1, display: 'block', fontWeight: 800, animation: 'fadeIn 0.3s ease', fontSize: { xs: '0.7rem', md: '0.75rem' } }}>
+          <Typography variant="caption" sx={{ color: p.primary, mt: 1, display: 'block', fontWeight: 800, animation: 'fadeIn 0.3s ease', fontSize: { xs: '0.7rem', md: '0.75rem' } }}>
             👉 Now click on the matching item in Column B...
           </Typography>
         )}
         {!validation && selectedLeft === null && (
-          <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.4)', mt: 1, display: 'block', fontWeight: 700, fontSize: { xs: '0.7rem', md: '0.75rem' } }}>
+          <Typography variant="caption" sx={{ color: p.textMuted, mt: 1, display: 'block', fontWeight: 700, fontSize: { xs: '0.7rem', md: '0.75rem' } }}>
             Click on a card in Column A first.
           </Typography>
         )}
@@ -1244,7 +1294,7 @@ function MatchingRenderer({ exercise, answers, setAnswers, validation, shuffledR
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: { xs: 1, md: 3.5 } }}>
         {/* Left column */}
         <Box>
-          <Typography variant="caption" sx={{ fontWeight: 800, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: 1, display: 'block', mb: 2, fontSize: { xs: '0.7rem', md: '0.75rem' } }}>
+          <Typography variant="caption" sx={{ fontWeight: 800, color: p.textMuted, textTransform: 'uppercase', letterSpacing: 1, display: 'block', mb: 2, fontSize: { xs: '0.7rem', md: '0.75rem' } }}>
             Column A
           </Typography>
           {pairs.map((pair, leftIdx) => {
@@ -1252,25 +1302,25 @@ function MatchingRenderer({ exercise, answers, setAnswers, validation, shuffledR
             const matchedRightIdx = answers[leftIdx];
             const isMatched = matchedRightIdx != null;
             
-            let borderColor = 'rgba(255,255,255,0.06)';
-            let bgcolor = 'rgba(255,255,255,0.02)';
-            let textColor = '#fff';
+            let borderColor = p.border;
+            let bgcolor = p.cardBg;
+            let textColor = p.text;
             let shadow = 'none';
 
             if (isSelected) {
-              borderColor = '#00b4d8';
-              bgcolor = 'rgba(0, 180, 216, 0.08)';
-              shadow = '0 0 12px rgba(0, 180, 216, 0.15)';
+              borderColor = p.primarySolid;
+              bgcolor = p.primaryBg;
+              shadow = '0 0 12px rgba(79, 70, 229, 0.16)';
             } else if (isMatched) {
-              borderColor = 'rgba(179, 136, 255, 0.3)';
-              bgcolor = 'rgba(179, 136, 255, 0.04)';
+              borderColor = p.isDark ? 'rgba(167, 139, 250, 0.45)' : 'rgba(124, 58, 237, 0.35)';
+              bgcolor = p.isDark ? 'rgba(139, 92, 246, 0.1)' : 'rgba(124, 58, 237, 0.06)';
             }
 
             if (validation) {
               const originalRightIdx = shuffledRight[matchedRightIdx]?.originalIdx;
               const correct = originalRightIdx === leftIdx;
-              borderColor = correct ? '#48c78e' : '#ff5a79';
-              bgcolor = correct ? 'rgba(72, 199, 142, 0.08)' : 'rgba(255, 90, 121, 0.08)';
+              borderColor = correct ? '#10b981' : '#ef4444';
+              bgcolor = correct ? p.successBg : p.errorBg;
             }
 
             return (
@@ -1286,8 +1336,8 @@ function MatchingRenderer({ exercise, answers, setAnswers, validation, shuffledR
                   boxShadow: shadow,
                   transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
                   '&:hover': { 
-                    border: validation ? borderColor : '1.5px solid #00b4d8',
-                    boxShadow: validation ? undefined : '0 4px 15px rgba(0,180,216,0.15)',
+                    border: validation ? borderColor : `1.5px solid ${p.primarySolid}`,
+                    boxShadow: validation ? undefined : '0 4px 15px rgba(79,70,229,0.14)',
                     transform: validation ? undefined : 'translateY(-2px)'
                   },
                 }}
@@ -1295,7 +1345,7 @@ function MatchingRenderer({ exercise, answers, setAnswers, validation, shuffledR
                 <Typography variant="body2" sx={{ fontWeight: 800, color: textColor, fontSize: { xs: '0.78rem', md: '0.875rem' } }}>{pair.left}</Typography>
                 
                 {isMatched && !validation && (
-                  <Typography variant="caption" sx={{ fontWeight: 800, color: '#b388ff', mt: 0.6, display: 'block', textTransform: 'uppercase', fontSize: { xs: '0.62rem', md: '0.68rem' } }}>
+                  <Typography variant="caption" sx={{ fontWeight: 800, color: p.isDark ? '#c4b5fd' : '#7c3aed', mt: 0.6, display: 'block', textTransform: 'uppercase', fontSize: { xs: '0.62rem', md: '0.68rem' } }}>
                     🔗 Linked: {getMatchedRight(leftIdx)}
                   </Typography>
                 )}
@@ -1304,7 +1354,7 @@ function MatchingRenderer({ exercise, answers, setAnswers, validation, shuffledR
                   const originalRightIdx = shuffledRight[matchedRightIdx]?.originalIdx;
                   const correct = originalRightIdx === leftIdx;
                   return (
-                    <Typography variant="caption" sx={{ fontWeight: 800, color: correct ? '#48c78e' : '#ff5a79', display: 'block', mt: 0.8, fontSize: { xs: '0.65rem', md: '0.75rem' } }}>
+                    <Typography variant="caption" sx={{ fontWeight: 800, color: correct ? p.successText : p.errorText, display: 'block', mt: 0.8, fontSize: { xs: '0.65rem', md: '0.75rem' } }}>
                       {correct ? `✅ ${pair.right}` : `❌ Correct: ${pair.right}`}
                     </Typography>
                   );
@@ -1316,24 +1366,24 @@ function MatchingRenderer({ exercise, answers, setAnswers, validation, shuffledR
 
         {/* Right column */}
         <Box>
-          <Typography variant="caption" sx={{ fontWeight: 800, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: 1, display: 'block', mb: 2, fontSize: { xs: '0.7rem', md: '0.75rem' } }}>
+          <Typography variant="caption" sx={{ fontWeight: 800, color: p.textMuted, textTransform: 'uppercase', letterSpacing: 1, display: 'block', mb: 2, fontSize: { xs: '0.7rem', md: '0.75rem' } }}>
             Column B
           </Typography>
           {shuffledRight.map((item, rightIdx) => {
             const isLinked = Object.values(answers).includes(rightIdx);
             const isActive = selectedLeft !== null && !isLinked;
             
-            let bgcolor = 'rgba(255,255,255,0.02)';
-            let borderColor = 'rgba(255,255,255,0.06)';
+            let bgcolor = p.cardBg;
+            let borderColor = p.border;
             let shadow = 'none';
 
             if (isLinked) {
-              bgcolor = 'rgba(179, 136, 255, 0.05)';
-              borderColor = 'rgba(179, 136, 255, 0.3)';
+              bgcolor = p.isDark ? 'rgba(139, 92, 246, 0.1)' : 'rgba(124, 58, 237, 0.06)';
+              borderColor = p.isDark ? 'rgba(167, 139, 250, 0.4)' : 'rgba(124, 58, 237, 0.3)';
             } else if (isActive) {
-              bgcolor = 'rgba(0, 180, 216, 0.03)';
-              borderColor = 'rgba(0, 180, 216, 0.2)';
-              shadow = '0 0 8px rgba(0, 180, 216, 0.05)';
+              bgcolor = p.primaryBg;
+              borderColor = p.primaryBorder;
+              shadow = '0 0 8px rgba(79, 70, 229, 0.08)';
             }
 
             return (
@@ -1348,15 +1398,15 @@ function MatchingRenderer({ exercise, answers, setAnswers, validation, shuffledR
                   boxShadow: shadow,
                   cursor: validation ? 'default' : (isLinked ? 'default' : 'pointer'),
                   transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                  opacity: validation ? 0.6 : (isLinked ? 0.5 : 1),
+                  opacity: validation ? 0.65 : (isLinked ? 0.6 : 1),
                   '&:hover': { 
-                    border: (validation || isLinked) ? undefined : '1.5px solid #00b4d8',
-                    boxShadow: (validation || isLinked) ? undefined : '0 4px 15px rgba(0,180,216,0.15)',
+                    border: (validation || isLinked) ? undefined : `1.5px solid ${p.primarySolid}`,
+                    boxShadow: (validation || isLinked) ? undefined : '0 4px 15px rgba(79,70,229,0.14)',
                     transform: (validation || isLinked) ? undefined : 'translateY(-2px)'
                   },
                 }}
               >
-                <Typography variant="body2" sx={{ color: '#eee', fontWeight: 500, fontSize: { xs: '0.78rem', md: '0.875rem' } }}>{item.text}</Typography>
+                <Typography variant="body2" sx={{ color: p.textSoft, fontWeight: 600, fontSize: { xs: '0.78rem', md: '0.875rem' } }}>{item.text}</Typography>
               </Card>
             );
           })}
@@ -1368,6 +1418,7 @@ function MatchingRenderer({ exercise, answers, setAnswers, validation, shuffledR
 
 // --- Flashcards ---
 function FlashcardsRenderer({ exercise, onAllSeen }) {
+  const p = useExPalette();
   const cards = exercise.content?.cards || [];
   const instructions = exercise.content?.instructions || 'Click on the card to flip and reveal translation.';
   const [current, setCurrent] = useState(0);
@@ -1396,7 +1447,7 @@ function FlashcardsRenderer({ exercise, onAllSeen }) {
   };
 
   if (cards.length === 0) {
-    return <Box sx={{ p: 3, bgcolor: 'rgba(255,255,255,0.02)', borderRadius: 2 }}><Typography sx={{ color: '#bbb' }}>No cards found in this activity.</Typography></Box>;
+    return <Box sx={{ p: 3, bgcolor: p.surfaceSubtle, borderRadius: 2 }}><Typography sx={{ color: p.textMuted }}>No cards found in this activity.</Typography></Box>;
   }
 
   const card = cards[current];
@@ -1404,16 +1455,16 @@ function FlashcardsRenderer({ exercise, onAllSeen }) {
 
   return (
     <Box sx={{ textAlign: 'center', animation: 'fadeIn 0.3s ease' }}>
-      <Typography variant="body2" sx={{ mb: 3, color: 'rgba(255,255,255,0.5)', fontStyle: 'italic' }}>
+      <Typography variant="body2" sx={{ mb: 3, color: p.textMuted, fontStyle: 'italic' }}>
         {instructions}
       </Typography>
 
       {/* Progress bar */}
       <Box sx={{ mb: 4, display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Box sx={{ flex: 1, height: 6, bgcolor: 'rgba(255,255,255,0.06)', borderRadius: 3, overflow: 'hidden' }}>
-          <Box sx={{ width: `${progress}%`, height: '100%', bgcolor: '#00b4d8', transition: 'width 0.4s ease', borderRadius: 3 }} />
+        <Box sx={{ flex: 1, height: 6, bgcolor: p.borderSoft, borderRadius: 3, overflow: 'hidden' }}>
+          <Box sx={{ width: `${progress}%`, height: '100%', bgcolor: p.primarySolid, transition: 'width 0.4s ease', borderRadius: 3 }} />
         </Box>
-        <Typography variant="caption" sx={{ fontWeight: 800, color: '#00b4d8', minWidth: 50 }}>
+        <Typography variant="caption" sx={{ fontWeight: 800, color: p.primary, minWidth: 50 }}>
           {current + 1} / {cards.length}
         </Typography>
       </Box>
@@ -1427,7 +1478,7 @@ function FlashcardsRenderer({ exercise, onAllSeen }) {
           height: 250,
           mb: 4,
           position: 'relative',
-          '&:hover .flip-inner': { boxShadow: '0 15px 40px rgba(0, 180, 216, 0.25)' },
+          '&:hover .flip-inner': { boxShadow: '0 15px 40px rgba(79, 70, 229, 0.25)' },
         }}
       >
         <Box
@@ -1448,17 +1499,17 @@ function FlashcardsRenderer({ exercise, onAllSeen }) {
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
             borderRadius: 5,
-            background: 'linear-gradient(135deg, #0f2342 0%, #15325c 100%)',
-            border: '1px solid rgba(255,255,255,0.08)',
+            background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+            border: '1px solid rgba(255,255,255,0.16)',
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+            boxShadow: '0 12px 32px rgba(79, 70, 229, 0.28)',
             p: 3,
           }}>
-            <Typography variant="caption" sx={{ color: '#00b4d8', mb: 1.5, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 2 }}>🎴 ENGLISH</Typography>
+            <Typography variant="caption" sx={{ color: '#e0e7ff', mb: 1.5, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 2 }}>🎴 ENGLISH</Typography>
             <Typography variant="h4" sx={{ color: '#fff', fontWeight: 900, textAlign: 'center', lineHeight: 1.2 }}>
               {card.front}
             </Typography>
-            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.35)', mt: 3, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5 }}>Tap to flip</Typography>
+            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.72)', mt: 3, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.5 }}>Tap to flip</Typography>
           </Box>
 
           {/* Back */}
@@ -1468,18 +1519,18 @@ function FlashcardsRenderer({ exercise, onAllSeen }) {
             WebkitBackfaceVisibility: 'hidden',
             transform: 'rotateY(180deg)',
             borderRadius: 5,
-            background: 'linear-gradient(135deg, #093721 0%, #0d4b2e 100%)',
-            border: '1px solid rgba(72, 199, 142, 0.2)',
+            background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+            border: '1px solid rgba(255,255,255,0.16)',
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+            boxShadow: '0 12px 32px rgba(16, 185, 129, 0.28)',
             p: 3,
           }}>
-            <Typography variant="caption" sx={{ color: '#48c78e', mb: 1.5, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 2 }}>✅ PORTUGUÊS</Typography>
+            <Typography variant="caption" sx={{ color: '#d1fae5', mb: 1.5, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 2 }}>✅ PORTUGUÊS</Typography>
             <Typography variant="h4" sx={{ color: '#fff', fontWeight: 900, textAlign: 'center', lineHeight: 1.2 }}>
               {card.back}
             </Typography>
             {card.example && (
-              <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.75)', mt: 2.2, fontStyle: 'italic', fontWeight: 500 }}>
+              <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.9)', mt: 2.2, fontStyle: 'italic', fontWeight: 500 }}>
                 "{card.example}"
               </Typography>
             )}
@@ -1498,12 +1549,12 @@ function FlashcardsRenderer({ exercise, onAllSeen }) {
             px: { xs: 2, sm: 4.5 }, 
             py: 1.1,
             flex: { xs: 1, sm: 'none' },
-            color: '#fff',
-            borderColor: 'rgba(255,255,255,0.15)',
+            color: p.text,
+            borderColor: p.border,
             fontWeight: 800,
             textTransform: 'none',
-            '&:hover': { borderColor: '#00b4d8', bgcolor: 'rgba(0,180,216,0.06)' },
-            '&.Mui-disabled': { color: 'rgba(255,255,255,0.15)', borderColor: 'rgba(255,255,255,0.05)' }
+            '&:hover': { borderColor: p.primarySolid, bgcolor: p.primaryBg },
+            '&.Mui-disabled': { color: p.disabledText, borderColor: p.borderSoft }
           }}
         >
           ← Anterior
@@ -1518,9 +1569,9 @@ function FlashcardsRenderer({ exercise, onAllSeen }) {
             flex: { xs: 1, sm: 'none' },
             fontWeight: 800,
             textTransform: 'none',
-            background: 'linear-gradient(135deg, #0f766e, #14b8a6)', 
+            background: 'linear-gradient(135deg, #4f46e5, #7c3aed)', 
             color: '#fff',
-            '&:hover': { background: 'linear-gradient(135deg, #115e59, #0d9488)' } 
+            '&:hover': { filter: 'brightness(1.06)' } 
           }}
         >
           {current === cards.length - 1 ? 'Concluir' : 'Próximo →'}
@@ -1535,7 +1586,7 @@ function FlashcardsRenderer({ exercise, onAllSeen }) {
             sx={{
               width: i === current ? 24 : 8, height: 8,
               borderRadius: 4,
-              bgcolor: i === current ? '#00b4d8' : seen.has(i) ? 'rgba(0, 180, 216, 0.4)' : 'rgba(255,255,255,0.1)',
+              bgcolor: i === current ? p.primarySolid : seen.has(i) ? 'rgba(79, 70, 229, 0.45)' : (p.isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.14)'),
               transition: 'all 0.3s ease',
             }}
           />
@@ -1546,6 +1597,7 @@ function FlashcardsRenderer({ exercise, onAllSeen }) {
 }
 
 function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
+  const p = useExPalette();
   const sentence = exercise.content?.sentence || '';
   const instructions = exercise.content?.instructions || 'Ouça a frase com atenção e grave a sua voz em inglês.';
   
@@ -1636,14 +1688,16 @@ function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
       {/* Instructions header card */}
       <Box sx={{
         p: { xs: 2, md: 2.5 },
-        background: 'linear-gradient(135deg, rgba(0, 180, 216, 0.12), rgba(179, 136, 255, 0.05))',
-        border: '1px solid rgba(0, 180, 216, 0.3)',
+        background: p.isDark
+          ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(124, 58, 237, 0.08))'
+          : 'linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(124, 58, 237, 0.04))',
+        border: `1px solid ${p.primaryBorder}`,
         borderRadius: 4,
         mb: 3
       }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 900, color: '#00b4d8', textTransform: 'uppercase', letterSpacing: 1, fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: 1 }}>
-            🎙️ Speaking Studio • Prof. Vinicius Lourenço
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5, flexWrap: 'wrap', gap: 1 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 900, color: p.primary, textTransform: 'uppercase', letterSpacing: 1, fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+            🎙️ Speaking Studio • WiseEnglish
           </Typography>
           <Chip
             label={spokenText ? `${matchPercent}% Precisão` : 'Aguardando voz'}
@@ -1651,13 +1705,13 @@ function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
             sx={{
               fontWeight: 800,
               fontSize: '0.72rem',
-              bgcolor: matchPercent >= 80 ? 'rgba(72, 199, 142, 0.2)' : matchPercent > 0 ? 'rgba(255, 183, 77, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-              color: matchPercent >= 80 ? '#48c78e' : matchPercent > 0 ? '#ffb74d' : 'rgba(255,255,255,0.6)',
-              border: `1px solid ${matchPercent >= 80 ? 'rgba(72, 199, 142, 0.4)' : matchPercent > 0 ? 'rgba(255, 183, 77, 0.4)' : 'transparent'}`
+              bgcolor: matchPercent >= 80 ? p.successBg : matchPercent > 0 ? p.warnBg : p.surfaceInset,
+              color: matchPercent >= 80 ? p.successText : matchPercent > 0 ? p.warn : p.textMuted,
+              border: `1px solid ${matchPercent >= 80 ? 'rgba(16, 185, 129, 0.4)' : matchPercent > 0 ? p.warnBorder : p.borderSoft}`
             }}
           />
         </Box>
-        <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.84rem' }}>
+        <Typography variant="body2" sx={{ color: p.textSoft, fontSize: '0.84rem' }}>
           {instructions} Toque em qualquer palavra para ouvir o áudio nativo!
         </Typography>
       </Box>
@@ -1665,14 +1719,14 @@ function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
       {/* Main interactive phrase card */}
       <Card sx={{
         p: { xs: 2.5, md: 4 },
-        background: 'rgba(13, 27, 42, 0.5)',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
+        background: p.cardBg,
+        border: `1px solid ${p.border}`,
         borderRadius: 4,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         gap: 3,
-        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
+        boxShadow: p.isDark ? '0 8px 32px rgba(0, 0, 0, 0.3)' : '0 4px 20px rgba(15, 23, 42, 0.05)'
       }}>
         {/* Interactive words container */}
         <Box sx={{
@@ -1681,8 +1735,8 @@ function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
           gap: 1.2,
           justifyContent: 'center',
           p: { xs: 2, md: 3 },
-          bgcolor: 'rgba(0, 0, 0, 0.3)',
-          border: '1px solid rgba(255, 255, 255, 0.05)',
+          bgcolor: p.surfaceInset,
+          border: `1px solid ${p.borderSoft}`,
           borderRadius: 3.5,
           width: '100%',
           boxSizing: 'border-box'
@@ -1705,34 +1759,34 @@ function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
                   borderRadius: 2.5,
                   cursor: 'pointer',
                   transition: 'all 0.2s ease',
-                  bgcolor: wasSpoken ? 'rgba(72, 199, 142, 0.15)' : spokenText ? 'rgba(255, 90, 121, 0.1)' : 'rgba(255, 255, 255, 0.03)',
-                  border: `1.5px solid ${wasSpoken ? 'rgba(72, 199, 142, 0.5)' : spokenText ? 'rgba(255, 90, 121, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`,
-                  boxShadow: wasSpoken ? '0 0 12px rgba(72, 199, 142, 0.2)' : 'none',
+                  bgcolor: wasSpoken ? p.successBg : spokenText ? p.errorBg : p.surface,
+                  border: `1.5px solid ${wasSpoken ? 'rgba(16, 185, 129, 0.5)' : spokenText ? 'rgba(239, 68, 68, 0.38)' : p.border}`,
+                  boxShadow: wasSpoken ? '0 0 12px rgba(16, 185, 129, 0.16)' : 'none',
                   '&:hover': {
                     transform: 'translateY(-2px)',
-                    borderColor: '#00b4d8',
-                    bgcolor: 'rgba(0, 180, 216, 0.12)'
+                    borderColor: p.primarySolid,
+                    bgcolor: p.primaryBg
                   }
                 }}
               >
                 <Typography
                   sx={{
                     fontWeight: 900,
-                    color: wasSpoken ? '#48c78e' : (spokenText ? '#ff8fa3' : '#fff'),
-                    fontFamily: '"Outfit", "Inter", sans-serif',
+                    color: wasSpoken ? p.successText : (spokenText ? p.errorText : p.text),
+                    fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
                     fontSize: { xs: '1.15rem', sm: '1.4rem' },
                     lineHeight: 1
                   }}
                 >
                   {word}
                 </Typography>
-                <Typography sx={{ fontSize: '0.75rem', opacity: 0.5, color: '#00b4d8' }}>🔊</Typography>
+                <Typography sx={{ fontSize: '0.75rem', opacity: 0.65, color: p.primary }}>🔊</Typography>
               </Box>
             );
           })}
         </Box>
 
-        {/* Audio Listen Buttons (Normal 1.0x & Slow 0.75x) */}
+        {/* Audio Listen Buttons */}
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', justifyContent: 'center' }}>
           <Button
             variant="outlined"
@@ -1744,12 +1798,13 @@ function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
               fontSize: '0.85rem',
               px: 2.5,
               py: 1,
-              borderColor: 'rgba(0, 180, 216, 0.4)',
-              color: '#00b4d8',
-              bgcolor: 'rgba(0, 180, 216, 0.04)',
+              borderColor: p.primaryBorder,
+              color: p.primary,
+              bgcolor: p.primaryBg,
               '&:hover': {
-                borderColor: '#00b4d8',
-                bgcolor: 'rgba(0, 180, 216, 0.12)'
+                borderColor: p.primarySolid,
+                bgcolor: p.primarySolid,
+                color: '#fff'
               }
             }}
           >
@@ -1766,12 +1821,13 @@ function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
               fontSize: '0.85rem',
               px: 2.5,
               py: 1,
-              borderColor: 'rgba(255, 183, 77, 0.4)',
-              color: '#ffb74d',
-              bgcolor: 'rgba(255, 183, 77, 0.04)',
+              borderColor: p.warnBorder,
+              color: p.warn,
+              bgcolor: p.warnBg,
               '&:hover': {
-                borderColor: '#ffb74d',
-                bgcolor: 'rgba(255, 183, 77, 0.12)'
+                borderColor: '#f59e0b',
+                bgcolor: '#f59e0b',
+                color: '#fff'
               }
             }}
           >
@@ -1793,16 +1849,16 @@ function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
               px: 5,
               py: 1.8,
               background: isListening 
-                ? 'linear-gradient(135deg, #ff5a79, #d90429)' 
-                : 'linear-gradient(135deg, #00b4d8, #7c4dff)',
+                ? 'linear-gradient(135deg, #ef4444, #dc2626)' 
+                : 'linear-gradient(135deg, #4f46e5, #7c3aed)',
               boxShadow: isListening 
-                ? '0 0 25px rgba(255, 90, 121, 0.6)' 
-                : '0 8px 25px rgba(0, 180, 216, 0.35)',
+                ? '0 0 25px rgba(239, 68, 68, 0.5)' 
+                : '0 8px 24px rgba(79, 70, 229, 0.3)',
               color: '#fff',
               transition: 'all 0.25s ease',
               '&:hover': {
                 transform: 'translateY(-2px)',
-                boxShadow: isListening ? '0 0 30px rgba(255, 90, 121, 0.8)' : '0 12px 30px rgba(0, 180, 216, 0.5)'
+                filter: 'brightness(1.06)'
               }
             }}
           >
@@ -1818,18 +1874,18 @@ function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
                   sx={{
                     width: 4,
                     height: '100%',
-                    bgcolor: '#00b4d8',
+                    bgcolor: p.primarySolid,
                     borderRadius: 2,
                     animation: `soundWave 1s infinite ease-in-out alternate`,
                     animationDelay: `${i * 0.1}s`,
                     '@keyframes soundWave': {
-                      '0%': { transform: 'scaleY(0.2)', bgcolor: '#00b4d8' },
-                      '100%': { transform: `scaleY(${heightScale})`, bgcolor: '#ff5a79' }
+                      '0%': { transform: 'scaleY(0.2)', bgcolor: '#4f46e5' },
+                      '100%': { transform: `scaleY(${heightScale})`, bgcolor: '#ef4444' }
                     }
                   }}
                 />
               ))}
-              <Typography variant="caption" sx={{ ml: 1, color: '#ff5a79', fontWeight: 800 }}>
+              <Typography variant="caption" sx={{ ml: 1, color: '#ef4444', fontWeight: 800 }}>
                 Ouvindo sua pronúncia...
               </Typography>
             </Box>
@@ -1841,26 +1897,26 @@ function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
           <Box sx={{
             width: '100%',
             p: 2.5,
-            bgcolor: 'rgba(0, 0, 0, 0.25)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
+            bgcolor: p.surfaceInset,
+            border: `1px solid ${p.borderSoft}`,
             borderRadius: 3
           }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.45)', fontWeight: 800, textTransform: 'uppercase', fontSize: '0.68rem', letterSpacing: 0.5 }}>
+              <Typography variant="caption" sx={{ color: p.textMuted, fontWeight: 800, textTransform: 'uppercase', fontSize: '0.68rem', letterSpacing: 0.5 }}>
                 O que você falou:
               </Typography>
-              <Typography variant="caption" sx={{ color: matchPercent >= 80 ? '#48c78e' : '#ffb74d', fontWeight: 900 }}>
+              <Typography variant="caption" sx={{ color: matchPercent >= 80 ? p.successText : p.warn, fontWeight: 900 }}>
                 {matchPercent >= 80 ? '⭐⭐⭐ Excelente!' : matchPercent >= 50 ? '⭐⭐ Bom!' : '⭐ Tente novamente'}
               </Typography>
             </Box>
-            <Typography variant="body1" sx={{ color: '#fff', fontStyle: 'italic', fontWeight: 700, fontSize: { xs: '0.9rem', md: '1rem' } }}>
+            <Typography variant="body1" sx={{ color: p.text, fontStyle: 'italic', fontWeight: 700, fontSize: { xs: '0.9rem', md: '1rem' } }}>
               "{spokenText}"
             </Typography>
           </Box>
         )}
 
         {recognitionError && (
-          <Alert severity="error" sx={{ width: '100%', borderRadius: 3, bgcolor: 'rgba(255, 90, 121, 0.1)', color: '#ffcbd5', border: '1px solid rgba(255, 90, 121, 0.25)' }}>
+          <Alert severity="error" sx={{ width: '100%', borderRadius: 3, bgcolor: p.errorBg, color: p.errorText, border: '1px solid rgba(239, 68, 68, 0.3)' }}>
             {recognitionError}
           </Alert>
         )}
@@ -1872,6 +1928,7 @@ function SpeakingRenderer({ exercise, answers, setAnswers, validation }) {
 // ─── Main ExerciseCard ─────────────────────────────────────────────────────────
 
 export default function ExerciseCard({ exercise, onComplete, onMistakes }) {
+  const p = useExPalette();
   const [answers, setAnswers] = useState({});
   const [validation, setValidation] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -2139,7 +2196,7 @@ export default function ExerciseCard({ exercise, onComplete, onMistakes }) {
       {validation ? (
         <Box sx={{ mt: 3 }}>
           {effectiveType === 'writing' ? (
-            <Alert severity="success" sx={{ mb: 2.5, borderRadius: 3, bgcolor: 'rgba(72, 199, 142, 0.12)', border: '1px solid rgba(72, 199, 142, 0.25)', color: '#a5d6a7' }}>
+            <Alert severity="success" sx={{ mb: 2.5, borderRadius: 3, bgcolor: p.successBg, border: '1px solid rgba(16, 185, 129, 0.3)', color: p.successText }}>
               <Typography variant="subtitle2" fontWeight={800}>
                 ✅ Resposta enviada! O professor irá analisar seu texto.
               </Typography>
@@ -2150,9 +2207,9 @@ export default function ExerciseCard({ exercise, onComplete, onMistakes }) {
               sx={{ 
                 mb: 2.5, 
                 borderRadius: 3, 
-                bgcolor: validation.allCorrect ? 'rgba(72, 199, 142, 0.12)' : 'rgba(239, 108, 0, 0.12)',
-                border: `1px solid ${validation.allCorrect ? 'rgba(72, 199, 142, 0.25)' : 'rgba(239, 108, 0, 0.25)'}`,
-                color: validation.allCorrect ? '#a5d6a7' : '#ffb74d'
+                bgcolor: validation.allCorrect ? p.successBg : p.warnBg,
+                border: `1px solid ${validation.allCorrect ? 'rgba(16, 185, 129, 0.3)' : p.warnBorder}`,
+                color: validation.allCorrect ? p.successText : p.warnText
               }}
             >
               <Typography variant="subtitle2" fontWeight={800}>
@@ -2173,9 +2230,9 @@ export default function ExerciseCard({ exercise, onComplete, onMistakes }) {
               borderRadius: 3.5, 
               py: 1.2, 
               fontWeight: 800,
-              color: '#00b4d8',
-              borderColor: 'rgba(0, 180, 216, 0.3)',
-              '&:hover': { borderColor: '#00b4d8', bgcolor: 'rgba(0,180,216,0.06)' }
+              color: p.primary,
+              borderColor: p.primaryBorder,
+              '&:hover': { borderColor: p.primarySolid, bgcolor: p.primaryBg }
             }}
           >
             ↺ Tentar Novamente
@@ -2194,18 +2251,18 @@ export default function ExerciseCard({ exercise, onComplete, onMistakes }) {
             py: 1.5, 
             fontWeight: 800,
             fontSize: '1rem',
-            background: 'linear-gradient(135deg, #00b4d8, #48c78e)',
+            background: 'linear-gradient(135deg, #4f46e5, #10b981)',
             color: '#fff',
-            boxShadow: '0 4px 15px rgba(0, 180, 216, 0.25)',
+            boxShadow: '0 6px 18px rgba(79, 70, 229, 0.25)',
             '&:hover': {
-              background: 'linear-gradient(135deg, #00c0f0, #5ae0a2)',
-              boxShadow: '0 6px 20px rgba(0, 180, 216, 0.35)'
+              filter: 'brightness(1.06)',
+              boxShadow: '0 8px 22px rgba(79, 70, 229, 0.34)'
             },
             '&.Mui-disabled': {
-              background: 'rgba(255,255,255,0.05)',
-              color: 'rgba(255,255,255,0.2)',
+              background: p.disabledBg,
+              color: p.disabledText,
               boxShadow: 'none',
-              border: '1px solid rgba(255,255,255,0.05)'
+              border: `1px solid ${p.borderSoft}`
             }
           }}
         >
