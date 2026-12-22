@@ -15,6 +15,10 @@ import {
   IconButton,
   Divider,
   Tooltip,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
@@ -41,6 +45,7 @@ import apiClient from '../utils/apiClient';
 import ExerciseCard from '../components/Student/ExerciseCard';
 import ModuleSlideDeck from '../components/Student/ModuleSlideDeck';
 import CefrExamModal from '../components/Student/CefrExamModal';
+import CefrZigZagTrail from '../components/Student/CefrZigZagTrail';
 import VocabularyReadingHub from '../components/Student/VocabularyReadingHub';
 import PlacementTestModal from '../components/Student/PlacementTestModal';
 import {
@@ -202,10 +207,10 @@ export default function StudentPage() {
 
   // Navigation: 'modules' | 'progress'
   const [activeTab, setActiveTab] = useState('modules');
-  // Selected module: null (grid of CEFR levels) | 'a1' | 'a2' | 'b1' | 'b2'
+  // Selected module: null (grid of CEFR levels) | 'a1' | 'a2' | 'b1' | 'b2' | 'c1' | 'c2'
   const [selectedModule, setSelectedModule] = useState(null);
-  // Selected lesson inside module
-  const [selectedLessonId, setSelectedLessonId] = useState('a1-l1');
+  // Selected lesson inside module: null (trilha em zigue-zague) | lesson.id | 'all'
+  const [selectedLessonId, setSelectedLessonId] = useState(null);
   // Filter: 'all' | 'pending' | 'completed'
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -319,6 +324,24 @@ export default function StudentPage() {
   const [activeSlideLesson, setActiveSlideLesson] = useState(null);
   // Active CEFR certification exam level (null | 'a1'..'c2')
   const [activeExamLevel, setActiveExamLevel] = useState(null);
+  // Plano & Validade do aluno (definidos no Admin via Oracle ATP)
+  const [accessPlan, setAccessPlan] = useState('complete_c2');
+  const [accessExpiresAt, setAccessExpiresAt] = useState('');
+  const [upgradeModalMod, setUpgradeModalMod] = useState(null);
+  const [speakingOnly, setSpeakingOnly] = useState(false);
+
+  const isAccessExpired = useMemo(() => {
+    if (!accessExpiresAt) return false;
+    const exp = new Date(`${accessExpiresAt}T23:59:59`);
+    return !Number.isNaN(exp.getTime()) && exp.getTime() < Date.now();
+  }, [accessExpiresAt]);
+
+  const isModuleAllowedByPlan = (modId) => {
+    if (accessPlan === 'essential_b1') {
+      return modId === 'a1' || modId === 'a2' || modId === 'b1';
+    }
+    return true;
+  };
   const [certifications, setCertifications] = useState(() => {
     try {
       const saved = localStorage.getItem(`wise_cefr_certs_${user?.id || 'guest'}`);
@@ -346,10 +369,15 @@ export default function StudentPage() {
   });
 
   const handleOpenModule = (modId) => {
+    if (!isModuleAllowedByPlan(modId)) {
+      const mod = CEFR_MODULES.find((m) => m.id === modId);
+      setUpgradeModalMod(mod || { code: modId.toUpperCase(), title: 'Nível Avançado' });
+      return;
+    }
     setSelectedModule(modId);
-    const firstLesson = (CEFR_LESSONS_MAP[modId] || CEFR_LESSONS_MAP.a1)[0];
-    setSelectedLessonId(firstLesson.id);
+    setSelectedLessonId(null); // Abre primeiro a Trilha em Zigue-Zague do nível
     setStatusFilter('all');
+    setSpeakingOnly(false);
     setSearchTerm('');
   };
 
@@ -388,6 +416,8 @@ export default function StudentPage() {
 
       // Sincroniza metadados do Oracle ATP (ou envia backup local se o banco ainda estiver vazio)
       const cloudMeta = metaRes?.data || {};
+      if (cloudMeta.accessPlan) setAccessPlan(cloudMeta.accessPlan);
+      if (cloudMeta.accessExpiresAt !== undefined) setAccessExpiresAt(cloudMeta.accessExpiresAt || '');
       const localPatch = {};
       if (cloudMeta.placementLevel) {
         setPlacementLevel(cloudMeta.placementLevel);
@@ -489,7 +519,9 @@ export default function StudentPage() {
 
   const filteredExercises = useMemo(() => {
     let list = currentModuleExercises;
-    if (selectedLessonId !== 'all') {
+    if (speakingOnly) {
+      list = list.filter((p) => p.exercise?.type === 'speaking');
+    } else if (selectedLessonId !== 'all') {
       list = list.filter((p) => getCefrLessonForExercise(p) === selectedLessonId);
     }
     if (statusFilter === 'pending') list = list.filter((p) => p.status !== 'completed');
@@ -505,7 +537,7 @@ export default function StudentPage() {
       );
     }
     return list;
-  }, [currentModuleExercises, selectedLessonId, statusFilter, searchTerm]);
+  }, [currentModuleExercises, selectedLessonId, statusFilter, speakingOnly, searchTerm]);
 
   const currentLessonObj = useMemo(
     () => currentModuleLessons.find((l) => l.id === selectedLessonId) || currentModuleLessons[0],
@@ -696,6 +728,7 @@ export default function StudentPage() {
                 setActiveSlideLesson(null);
                 setActiveExamLevel(null);
                 setSelectedModule(null);
+                setSelectedLessonId(null);
                 setActiveTab('modules');
               }}
               sx={{ display: 'flex', alignItems: 'center', gap: 1.25, cursor: 'pointer' }}
@@ -801,6 +834,38 @@ export default function StudentPage() {
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 12 }}>
               <CircularProgress size={34} />
             </Box>
+          ) : isAccessExpired ? (
+            /* ==================== TELA DE ACESSO MENSAL VENCIDO ==================== */
+            <Card sx={{ maxWidth: 540, mx: 'auto', p: { xs: 3, sm: 4 }, textAlign: 'center', borderTop: '4px solid #f59e0b' }}>
+              <LockRoundedIcon sx={{ fontSize: 44, color: '#f59e0b', mb: 1.5 }} />
+              <Typography variant="h5" sx={{ fontWeight: 800, mb: 1 }}>
+                Seu acesso mensal venceu
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.65 }}>
+                Sua assinatura expirou em{' '}
+                <strong>{new Date(`${accessExpiresAt}T12:00:00`).toLocaleDateString('pt-BR')}</strong>. Fique tranquilo(a): todo o seu progresso, certificados e Caderno de Erros continuam salvos! Renove pelo WhatsApp para continuar de onde parou.
+              </Typography>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+                <Button
+                  variant="contained"
+                  size="large"
+                  onClick={() => {
+                    const msg = `Olá! Sou ${user?.name || 'aluno'} (${user?.email || ''}) e quero renovar meu acesso mensal à WiseEnglish.`;
+                    window.open(`https://wa.me/5581995126839?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                  }}
+                  sx={{
+                    py: 1.25,
+                    background: 'linear-gradient(135deg, #10b981, #059669)',
+                    color: '#ffffff',
+                  }}
+                >
+                  Renovar acesso pelo WhatsApp
+                </Button>
+                <Button variant="outlined" onClick={logout} sx={{ color: 'text.secondary' }}>
+                  Sair da conta
+                </Button>
+              </Box>
+            </Card>
           ) : showPlacementTest ? (
             /* ==================== TESTE DE NIVELAMENTO ADAPTATIVO (CAMBRIDGE) ==================== */
             <PlacementTestModal
@@ -889,13 +954,16 @@ export default function StudentPage() {
                 )}
               </Card>
             </Box>
-          ) : selectedModule && currentModuleObj ? (
-            /* ==================== DENTRO DO MÓDULO SELECIONADO (B1 / B2 / B3) ==================== */
+          ) : selectedModule && currentModuleObj && !selectedLessonId && !speakingOnly ? (
+            /* ==================== TRILHA EM ZIGUE-ZAGUE DO NÍVEL CEFR ==================== */
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
                 <Button
                   startIcon={<ArrowBackIcon />}
-                  onClick={() => setSelectedModule(null)}
+                  onClick={() => {
+                    setSelectedModule(null);
+                    setSelectedLessonId(null);
+                  }}
                   sx={{
                     color: 'text.secondary',
                     px: 1,
@@ -905,19 +973,82 @@ export default function StudentPage() {
                     },
                   }}
                 >
-                  Voltar aos módulos
+                  Voltar aos níveis
                 </Button>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                  {currentModuleObj.code} • {currentModuleCompleted} de {currentModuleExercises.length} atividades ({currentModulePercent}%)
+                </Typography>
+              </Box>
+
+              <CefrZigZagTrail
+                moduleObj={currentModuleObj}
+                lessons={currentModuleLessons}
+                moduleExercises={currentModuleExercises}
+                getLessonForExercise={getCefrLessonForExercise}
+                completedSlidesMap={completedSlidesMap}
+                certification={certifications[currentModuleObj.id] || null}
+                onSelectLesson={(lessonId) => {
+                  setSpeakingOnly(false);
+                  setSelectedLessonId(lessonId);
+                  setStatusFilter('all');
+                  setSearchTerm('');
+                }}
+                onOpenSlides={(lesson) => setActiveSlideLesson(lesson)}
+                onOpenExam={() => setActiveExamLevel(currentModuleObj.id)}
+                onOpenSpeaking={() => {
+                  setSpeakingOnly(true);
+                  setSelectedLessonId('all');
+                  setStatusFilter('all');
+                }}
+              />
+            </Box>
+          ) : selectedModule && currentModuleObj ? (
+            /* ==================== DENTRO DA LIÇÃO SELECIONADA ==================== */
+            <Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                  <Button
+                    startIcon={<ArrowBackIcon />}
+                    onClick={() => {
+                      setSelectedLessonId(null);
+                      setSpeakingOnly(false);
+                    }}
+                    sx={{
+                      color: 'text.primary',
+                      fontWeight: 700,
+                      px: 1.25,
+                      bgcolor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)',
+                      '&:hover': {
+                        bgcolor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)',
+                      },
+                    }}
+                  >
+                    Voltar à Trilha {currentModuleObj.code}
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setSelectedModule(null);
+                      setSelectedLessonId(null);
+                      setSpeakingOnly(false);
+                    }}
+                    sx={{ color: 'text.secondary' }}
+                  >
+                    Todos os níveis
+                  </Button>
+                </Box>
                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                   {currentModuleObj.code} • {currentModuleCompleted} de {currentModuleExercises.length} atividades concluídas ({currentModulePercent}%)
                 </Typography>
               </Box>
 
-              {/* Seletor visual das Lições do Nível CEFR */}
+              {/* Seletor visual das Lições do Nível CEFR (faixa horizontal no mobile para reduzir scroll) */}
               <Box
                 sx={{
-                  display: 'grid',
+                  display: { xs: 'flex', sm: 'grid' },
+                  overflowX: { xs: 'auto', sm: 'visible' },
+                  pb: { xs: 1, sm: 0 },
                   gridTemplateColumns: {
-                    xs: '1fr 1fr',
                     sm: 'repeat(3, 1fr)',
                     md: `repeat(${Math.min(currentModuleLessons.length, 4)}, 1fr)`,
                   },
@@ -926,7 +1057,7 @@ export default function StudentPage() {
                 }}
               >
                 {currentModuleLessons.map((lesson) => {
-                  const isSelected = selectedLessonId === lesson.id;
+                  const isSelected = selectedLessonId === lesson.id && !speakingOnly;
                   const lessonEx = currentModuleExercises.filter((p) => getCefrLessonForExercise(p) === lesson.id);
                   const lessonDone = lessonEx.filter((p) => p.status === 'completed').length;
                   const allLessonDone = lessonEx.length > 0 && lessonDone === lessonEx.length;
@@ -935,11 +1066,14 @@ export default function StudentPage() {
                     <Card
                       key={lesson.id}
                       onClick={() => {
+                        setSpeakingOnly(false);
                         setSelectedLessonId(lesson.id);
                         setStatusFilter('all');
                       }}
                       sx={{
                         p: 1.5,
+                        minWidth: { xs: 168, sm: 'auto' },
+                        flexShrink: 0,
                         cursor: 'pointer',
                         borderRadius: 3,
                         bgcolor: isSelected ? `${lesson.accent}1f` : 'background.paper',
@@ -1208,13 +1342,28 @@ export default function StudentPage() {
                   <Chip
                     label={selectedLessonId === 'all' ? `Mostrando todo o ${currentModuleObj.code}` : `Ver todas do ${currentModuleObj.code}`}
                     clickable
-                    onClick={() => setSelectedLessonId(selectedLessonId === 'all' ? currentModuleLessons[0].id : 'all')}
+                    onClick={() => {
+                      setSpeakingOnly(false);
+                      setSelectedLessonId(selectedLessonId === 'all' ? currentModuleLessons[0].id : 'all');
+                    }}
                     sx={{
                       fontWeight: 600,
-                      bgcolor: selectedLessonId === 'all' ? (isDark ? 'rgba(99, 102, 241, 0.22)' : 'rgba(79, 70, 229, 0.1)') : 'background.paper',
-                      color: selectedLessonId === 'all' ? (isDark ? '#a5b4fc' : '#4f46e5') : 'text.secondary',
+                      bgcolor: selectedLessonId === 'all' && !speakingOnly ? (isDark ? 'rgba(99, 102, 241, 0.22)' : 'rgba(79, 70, 229, 0.1)') : 'background.paper',
+                      color: selectedLessonId === 'all' && !speakingOnly ? (isDark ? '#a5b4fc' : '#4f46e5') : 'text.secondary',
                       border: '1px solid',
-                      borderColor: selectedLessonId === 'all' ? 'rgba(79, 70, 229, 0.35)' : 'divider',
+                      borderColor: selectedLessonId === 'all' && !speakingOnly ? 'rgba(79, 70, 229, 0.35)' : 'divider',
+                    }}
+                  />
+                  <Chip
+                    label="🎙️ Pronúncia (Speaking)"
+                    clickable
+                    onClick={() => setSpeakingOnly((v) => !v)}
+                    sx={{
+                      fontWeight: 700,
+                      bgcolor: speakingOnly ? '#f59e0b' : 'background.paper',
+                      color: speakingOnly ? '#ffffff' : 'text.secondary',
+                      border: '1px solid',
+                      borderColor: speakingOnly ? 'transparent' : 'divider',
                     }}
                   />
                 </Box>
@@ -1516,7 +1665,7 @@ export default function StudentPage() {
                     }}
                   >
                     {CEFR_MODULES.map((mod) => {
-                      const isUnlocked = mod.unlocked;
+                      const isUnlocked = mod.unlocked && isModuleAllowedByPlan(mod.id);
                       const modLessons = CEFR_LESSONS_MAP[mod.id] || [];
                       const modExercises = assignedExercises.filter((p) => getCefrModuleForExercise(p) === mod.id);
                       const modDone = modExercises.filter((p) => p.status === 'completed').length;
@@ -1525,28 +1674,25 @@ export default function StudentPage() {
                       return (
                         <Card
                           key={mod.id}
-                          onClick={() => {
-                            if (isUnlocked) handleOpenModule(mod.id);
-                          }}
+                          onClick={() => handleOpenModule(mod.id)}
                           sx={{
                             p: 2.5,
                             display: 'flex',
                             flexDirection: 'column',
                             justifyContent: 'space-between',
                             minHeight: 224,
-                            cursor: isUnlocked ? 'pointer' : 'default',
-                            borderTop: `4px solid ${mod.accent}`,
+                            cursor: 'pointer',
+                            opacity: isUnlocked ? 1 : 0.82,
+                            borderTop: `4px solid ${isUnlocked ? mod.accent : '#94a3b8'}`,
                             transition: 'transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease',
-                            ...(isUnlocked && {
-                              '&:hover': {
-                                transform: 'translateY(-4px)',
-                                boxShadow: isDark
-                                  ? `0 14px 32px rgba(0, 0, 0, 0.4)`
-                                  : `0 14px 30px rgba(15, 23, 42, 0.1)`,
-                                borderColor: `${mod.accent}88`,
-                                borderTopColor: mod.accent,
-                              },
-                            }),
+                            '&:hover': {
+                              transform: 'translateY(-4px)',
+                              boxShadow: isDark
+                                ? `0 14px 32px rgba(0, 0, 0, 0.4)`
+                                : `0 14px 30px rgba(15, 23, 42, 0.1)`,
+                              borderColor: `${mod.accent}88`,
+                              borderTopColor: isUnlocked ? mod.accent : '#f59e0b',
+                            },
                           }}
                         >
                           <Box>
@@ -1561,6 +1707,14 @@ export default function StudentPage() {
                                     color: mod.accent,
                                   }}
                                 />
+                                {!isUnlocked && (
+                                  <Chip
+                                    size="small"
+                                    icon={<LockRoundedIcon sx={{ fontSize: 13, color: '#d97706 !important' }} />}
+                                    label="Plano Completo"
+                                    sx={{ height: 22, fontSize: '0.68rem', fontWeight: 700, bgcolor: 'rgba(245, 158, 11, 0.14)', color: isDark ? '#fcd34d' : '#b45309' }}
+                                  />
+                                )}
                                 {certifications[mod.id] && (
                                   <Chip
                                     size="small"
@@ -1574,7 +1728,7 @@ export default function StudentPage() {
                                 value={modPercent}
                                 size={44}
                                 stroke={4}
-                                color={mod.accent}
+                                color={isUnlocked ? mod.accent : '#94a3b8'}
                                 trackColor={isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)'}
                                 textColor={isDark ? '#f8fafc' : '#0f172a'}
                               />
@@ -1603,24 +1757,34 @@ export default function StudentPage() {
                               <Typography variant="caption" color="text.secondary" fontWeight={600}>
                                 {modLessons.length} lições • {modExercises.length} atividades
                               </Typography>
-                              <Typography variant="caption" sx={{ color: mod.accent, fontWeight: 800 }}>
+                              <Typography variant="caption" sx={{ color: isUnlocked ? mod.accent : 'text.secondary', fontWeight: 800 }}>
                                 {modDone}/{modExercises.length}
                               </Typography>
                             </Box>
                             <Button
                               fullWidth
                               size="small"
-                              variant="contained"
-                              endIcon={<ArrowForwardRoundedIcon />}
-                              sx={{
-                                py: 0.85,
-                                bgcolor: mod.accent,
-                                color: '#ffffff',
-                                fontWeight: 700,
-                                '&:hover': { bgcolor: mod.accent, filter: 'brightness(0.92)' },
-                              }}
+                              variant={isUnlocked ? 'contained' : 'outlined'}
+                              startIcon={!isUnlocked ? <LockRoundedIcon /> : undefined}
+                              endIcon={isUnlocked ? <ArrowForwardRoundedIcon /> : undefined}
+                              sx={
+                                isUnlocked
+                                  ? {
+                                      py: 0.85,
+                                      bgcolor: mod.accent,
+                                      color: '#ffffff',
+                                      fontWeight: 700,
+                                      '&:hover': { bgcolor: mod.accent, filter: 'brightness(0.92)' },
+                                    }
+                                  : {
+                                      py: 0.85,
+                                      borderColor: 'rgba(245, 158, 11, 0.5)',
+                                      color: isDark ? '#fcd34d' : '#b45309',
+                                      fontWeight: 700,
+                                    }
+                              }
                             >
-                              Acessar Nível {mod.code}
+                              {isUnlocked ? `Acessar Nível ${mod.code}` : `Desbloquear Nível ${mod.code} (+R$ 5)`}
                             </Button>
                           </Box>
                         </Card>
@@ -1837,6 +2001,78 @@ export default function StudentPage() {
                     )}
                   </Card>
 
+                  {/* Meus Certificados (A1 → C2) */}
+                  <Card sx={{ p: 3 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <WorkspacePremiumRoundedIcon sx={{ color: '#f59e0b', fontSize: 22 }} />
+                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                          Meus Certificados CEFR (A1 → C2)
+                        </Typography>
+                      </Box>
+                      <Chip
+                        size="small"
+                        label={`${Object.keys(certifications || {}).length}/6 conquistados`}
+                        sx={{ fontWeight: 700, bgcolor: 'rgba(245,158,11,0.14)', color: isDark ? '#fcd34d' : '#b45309' }}
+                      />
+                    </Box>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
+                      {CEFR_MODULES.map((mod) => {
+                        const cert = certifications?.[mod.id];
+                        const modEx = assignedExercises.filter((p) => getCefrModuleForExercise(p) === mod.id);
+                        const modDone = modEx.filter((p) => p.status === 'completed').length;
+                        const unlocked = Boolean(cert) || (modEx.length > 0 && modDone >= modEx.length && isModuleAllowedByPlan(mod.id));
+
+                        return (
+                          <Box
+                            key={mod.id}
+                            sx={{
+                              p: 2,
+                              borderRadius: 2.5,
+                              bgcolor: isDark ? 'rgba(8,12,18,0.55)' : '#f8fafc',
+                              border: `1px solid ${cert ? 'rgba(245,158,11,0.45)' : 'divider'}`,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              justifyContent: 'space-between',
+                              gap: 1.25,
+                            }}
+                          >
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <Chip size="small" label={`CEFR ${mod.code}`} sx={{ fontWeight: 800, bgcolor: `${mod.accent}1f`, color: mod.accent }} />
+                              {cert ? (
+                                <Typography variant="caption" sx={{ fontWeight: 800, color: '#f59e0b' }}>
+                                  Nota {cert.score.toFixed(1)}
+                                </Typography>
+                              ) : (
+                                <Typography variant="caption" color="text.secondary">
+                                  {modDone}/{modEx.length}
+                                </Typography>
+                              )}
+                            </Box>
+                            <Typography variant="caption" color="text.secondary">
+                              {cert ? `Emitido em ${cert.date}` : unlocked ? 'Simulado liberado!' : 'Conclua 100% do nível para liberar'}
+                            </Typography>
+                            <Button
+                              size="small"
+                              variant={cert || unlocked ? 'contained' : 'outlined'}
+                              disabled={!cert && !unlocked}
+                              onClick={() => setActiveExamLevel(mod.id)}
+                              sx={
+                                cert
+                                  ? { bgcolor: '#f59e0b', color: '#ffffff', '&:hover': { bgcolor: '#d97706' } }
+                                  : unlocked
+                                  ? { bgcolor: '#4f46e5', color: '#ffffff' }
+                                  : {}
+                              }
+                            >
+                              {cert ? 'Abrir / Imprimir PDF' : unlocked ? 'Fazer Simulado' : 'Bloqueado'}
+                            </Button>
+                          </Box>
+                        );
+                      })}
+                    </Box>
+                  </Card>
+
                   {/* Presenças */}
                   <Card sx={{ p: 3 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
@@ -1871,6 +2107,34 @@ export default function StudentPage() {
             </>
           )}
         </Box>
+
+        {/* Modal de Upgrade de Plano (Essencial A1–B1 → Completo A1–C2) */}
+        <Dialog open={Boolean(upgradeModalMod)} onClose={() => setUpgradeModalMod(null)} maxWidth="xs" fullWidth>
+          <DialogTitle sx={{ fontWeight: 800 }}>
+            Desbloqueie o Nível {upgradeModalMod?.code} 🚀
+          </DialogTitle>
+          <DialogContent>
+            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65 }}>
+              Seu plano atual (<strong>Essencial • R$ 15/mês</strong>) libera os níveis <strong>A1, A2 e B1</strong>. Por apenas <strong>+R$ 5/mês</strong> (Plano Completo — R$ 20/mês), você desbloqueia <strong>B2, C1 e C2</strong> com todas as 420 atividades e certificados internacionais!
+            </Typography>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2.5 }}>
+            <Button onClick={() => setUpgradeModalMod(null)} sx={{ color: 'text.secondary' }}>
+              Agora não
+            </Button>
+            <Button
+              variant="contained"
+              onClick={() => {
+                const msg = `Olá! Sou ${user?.name || 'aluno'} (${user?.email || ''}) e quero fazer upgrade do Plano Essencial (R$ 15) para o Plano Completo A1–C2 (R$ 20/mês)!`;
+                window.open(`https://wa.me/5581995126839?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                setUpgradeModalMod(null);
+              }}
+              sx={{ background: 'linear-gradient(135deg, #f59e0b, #ea580c)', color: '#ffffff' }}
+            >
+              Liberar por +R$ 5 no WhatsApp
+            </Button>
+          </DialogActions>
+        </Dialog>
       </Box>
     </ThemeProvider>
   );

@@ -25,7 +25,7 @@ router.put('/plans/:id', verifyToken, verifyAdmin, h.updatePlan);
 router.delete('/plans/:id', verifyToken, verifyAdmin, h.deletePlan);
 
 // Exercises
-router.get('/exercises', h.getExercises);
+router.get('/exercises', verifyToken, h.getExercises);
 router.post('/exercises', verifyToken, verifyAdmin, h.createExercise);
 router.post('/exercises/import', verifyToken, verifyAdmin, h.importExercises);
 router.post('/exercises/check', verifyToken, h.checkExerciseAnswer);

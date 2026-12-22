@@ -10,9 +10,9 @@ const apiClient = axios.create({
   baseURL: API_BASE_URL,
 });
 
-// Add token to requests
+// Add token to requests (busca sessionStorage e fallback para localStorage em novas abas)
 apiClient.interceptors.request.use((config) => {
-  const token = sessionStorage.getItem('token');
+  const token = sessionStorage.getItem('token') || localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -28,6 +28,8 @@ apiClient.interceptors.response.use(
       if (data && data.code === 'SESSION_EXPIRED') {
         sessionStorage.removeItem('token');
         sessionStorage.removeItem('user');
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
         window.location.href = '/login?reason=session_expired';
       }
     }
