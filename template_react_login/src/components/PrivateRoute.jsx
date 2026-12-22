@@ -18,8 +18,12 @@ export function PrivateRoute({ children, requiredRole = null }) {
     return <Navigate to="/login" />;
   }
 
-  if (requiredRole && user.role !== requiredRole) {
-    return user.role === 'admin' ? <Navigate to="/admin" /> : <Navigate to="/student" />;
+  const isStaff = user.role === 'admin' || user.role === 'teacher';
+  if (requiredRole === 'admin' && !isStaff) {
+    return <Navigate to="/student" />;
+  }
+  if (requiredRole && requiredRole !== 'admin' && user.role !== requiredRole) {
+    return isStaff ? <Navigate to="/admin" /> : <Navigate to="/student" />;
   }
 
   return children;

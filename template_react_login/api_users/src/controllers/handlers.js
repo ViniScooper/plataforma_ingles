@@ -61,7 +61,7 @@ export const signUp = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(String(password), 10);
     const ts = nowIso();
-    const userRole = role === 'admin' ? 'admin' : 'student';
+    const userRole = role === 'admin' ? 'admin' : role === 'teacher' ? 'teacher' : 'student';
 
     await executeOracleSql(
       `INSERT INTO ENG_USERS (EMAIL, PASSWORD, NAME, AGE, USERNAME, ROLE, COINS, STREAK, CREATED_AT, UPDATED_AT)
@@ -260,7 +260,13 @@ export const createUser = async (req, res) => {
     const username = `${baseUser}_${Date.now().toString().slice(-4)}`;
     const hashedPassword = await bcrypt.hash(String(password), 10);
     const ts = nowIso();
-    const userRole = role === 'admin' ? 'admin' : 'student';
+    let userRole = 'student';
+    if (role === 'admin' || role === 'teacher') {
+      if (req.user?.role !== 'admin') {
+        return res.status(403).json({ error: 'Apenas administradores podem cadastrar professores ou admins.' });
+      }
+      userRole = role;
+    }
 
     await executeOracleSql(
       `INSERT INTO ENG_USERS (EMAIL, PASSWORD, NAME, USERNAME, ROLE, COINS, STREAK, CREATED_AT, UPDATED_AT)
@@ -295,9 +301,17 @@ export const updateUser = async (req, res) => {
     const targetId = Number(req.params.id);
     if (!Number.isInteger(targetId)) return res.status(400).json({ error: 'ID inválido.' });
 
-    // Segurança: apenas admin ou o próprio usuário
-    if (req.user?.role !== 'admin' && Number(req.user?.id) !== targetId) {
+    // Segurança: apenas admin/teacher ou o próprio usuário
+    const isStaff = req.user?.role === 'admin' || req.user?.role === 'teacher';
+    if (!isStaff && Number(req.user?.id) !== targetId) {
       return res.status(403).json({ error: 'Sem permissão para alterar este usuário.' });
+    }
+    if (req.user?.role === 'teacher' && Number(req.user?.id) !== targetId) {
+      const targetRows = await executeOracleSql('SELECT ROLE FROM ENG_USERS WHERE ID = :id', { id: targetId });
+      const targetRole = targetRows.length ? String(col(targetRows[0], 'ROLE') || '') : '';
+      if (targetRole !== 'student') {
+        return res.status(403).json({ error: 'Professores só podem editar contas de alunos.' });
+      }
     }
 
     const { name, email, password, age, username, coins, streak, lastActivity } = req.body || {};
@@ -305,7 +319,7 @@ export const updateUser = async (req, res) => {
     const binds = { id: targetId, updatedAt: nowIso() };
 
     if (name !== undefined) { sets.push('NAME = :name'); binds.name = String(name).trim(); }
-    if (email !== undefined && req.user?.role === 'admin') {
+    if (email !== undefined && isStaff) {
       sets.push('EMAIL = :email');
       binds.email = String(email).trim().toLowerCase();
     }
@@ -349,6 +363,16 @@ export const deleteUser = async (req, res) => {
   try {
     const targetId = Number(req.params.id);
     if (!Number.isInteger(targetId)) return res.status(400).json({ error: 'ID inválido.' });
+    if (Number(req.user?.id) === targetId) {
+      return res.status(400).json({ error: 'Você não pode excluir sua própria conta.' });
+    }
+    if (req.user?.role === 'teacher') {
+      const targetRows = await executeOracleSql('SELECT ROLE FROM ENG_USERS WHERE ID = :id', { id: targetId });
+      const targetRole = targetRows.length ? String(col(targetRows[0], 'ROLE') || '') : '';
+      if (targetRole !== 'student') {
+        return res.status(403).json({ error: 'Professores só podem excluir contas de alunos.' });
+      }
+    }
     await executeOracleSql('DELETE FROM ENG_USERS WHERE ID = :id', { id: targetId });
     return res.json({ message: 'User deleted successfully' });
   } catch (err) {
@@ -944,7 +968,8 @@ export const getStudentMeta = async (req, res) => {
   try {
     const userId = Number(req.params.userId);
     if (!Number.isInteger(userId)) return res.status(400).json({ error: 'ID inválido.' });
-    if (req.user?.role !== 'admin' && Number(req.user?.id) !== userId) {
+    const isStaff = req.user?.role === 'admin' || req.user?.role === 'teacher';
+    if (!isStaff && Number(req.user?.id) !== userId) {
       return res.status(403).json({ error: 'Sem permissão.' });
     }
 
@@ -990,7 +1015,8 @@ export const saveStudentMeta = async (req, res) => {
   try {
     const userId = Number(req.params.userId);
     if (!Number.isInteger(userId)) return res.status(400).json({ error: 'ID inválido.' });
-    if (req.user?.role !== 'admin' && Number(req.user?.id) !== userId) {
+    const isStaff = req.user?.role === 'admin' || req.user?.role === 'teacher';
+    if (!isStaff && Number(req.user?.id) !== userId) {
       return res.status(403).json({ error: 'Sem permissão.' });
     }
 
@@ -1009,7 +1035,7 @@ export const saveStudentMeta = async (req, res) => {
     }
 
     const incoming = req.body || {};
-    const isAdmin = req.user?.role === 'admin';
+    const isAdmin = req.user?.role === 'admin' || req.user?.role === 'teacher';
     const merged = {
       placementLevel: incoming.placementLevel !== undefined ? incoming.placementLevel : (current.placementLevel || ''),
       placementSkills: incoming.placementSkills !== undefined ? incoming.placementSkills : (current.placementSkills || null),

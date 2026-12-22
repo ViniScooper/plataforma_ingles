@@ -44,6 +44,7 @@ import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import CodeRoundedIcon from '@mui/icons-material/CodeRounded';
 import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
+import SchoolRoundedIcon from '@mui/icons-material/SchoolRounded';
 import { AuthContext } from '../context/AuthContext';
 import apiClient from '../utils/apiClient';
 
@@ -216,12 +217,30 @@ export default function AdminPage() {
 
   const [plans, setPlans] = useState([]);
   const [students, setStudents] = useState([]);
+  const [teachers, setTeachers] = useState([]);
   const [enrollments, setEnrollments] = useState([]);
   const [allExercises, setAllExercises] = useState([]);
   const [globalAttendance, setGlobalAttendance] = useState([]);
 
   const [studentSearch, setStudentSearch] = useState('');
+  const [teacherSearch, setTeacherSearch] = useState('');
   const [exerciseSearch, setExerciseSearch] = useState('');
+  const [exerciseLevelFilter, setExerciseLevelFilter] = useState('ALL');
+  const [exercisePage, setExercisePage] = useState(1);
+  const EXERCISES_PER_PAGE = 30;
+
+  // Teacher / Admin Dialog
+  const [openTeacherDialog, setOpenTeacherDialog] = useState(false);
+  const [editTeacherId, setEditTeacherId] = useState(null);
+  const [createdTeacherCreds, setCreatedTeacherCreds] = useState(null);
+  const [teacherForm, setTeacherForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    role: 'teacher',
+  });
+
+  const isMainAdmin = user?.role === 'admin';
 
   // Student Dialog
   const [openStudentDialog, setOpenStudentDialog] = useState(false);
@@ -289,8 +308,10 @@ export default function AdminPage() {
         apiClient.get('/exercises'),
         apiClient.get('/attendance'),
       ]);
+      const allUsers = Array.isArray(usersRes.data) ? usersRes.data : [];
       setPlans(Array.isArray(plansRes.data) ? plansRes.data : []);
-      setStudents((Array.isArray(usersRes.data) ? usersRes.data : []).filter((u) => u.role === 'student'));
+      setStudents(allUsers.filter((u) => u.role === 'student'));
+      setTeachers(allUsers.filter((u) => u.role === 'teacher' || u.role === 'admin'));
       setEnrollments(Array.isArray(enrollRes.data) ? enrollRes.data : []);
       setAllExercises(Array.isArray(exRes.data) ? exRes.data : []);
       setGlobalAttendance(Array.isArray(attRes.data) ? attRes.data : []);
@@ -326,15 +347,33 @@ export default function AdminPage() {
   }, [students, studentSearch]);
 
   const filteredExercises = useMemo(() => {
-    if (!exerciseSearch.trim()) return allExercises;
-    const q = exerciseSearch.toLowerCase();
-    return allExercises.filter(
-      (ex) =>
-        (ex.title || '').toLowerCase().includes(q) ||
-        (ex.type || '').toLowerCase().includes(q) ||
-        (ex.level || '').toLowerCase().includes(q)
-    );
-  }, [allExercises, exerciseSearch]);
+    let list = allExercises;
+    if (exerciseLevelFilter !== 'ALL') {
+      const prefix = exerciseLevelFilter.toLowerCase();
+      list = list.filter((ex) => {
+        const title = (ex.title || '').toLowerCase();
+        const level = (ex.level || '').toLowerCase();
+        return title.startsWith(prefix) || title.includes(`[${prefix}`) || title.includes(`${prefix}.`) || level.includes(prefix);
+      });
+    }
+    if (exerciseSearch.trim()) {
+      const q = exerciseSearch.toLowerCase();
+      list = list.filter(
+        (ex) =>
+          (ex.title || '').toLowerCase().includes(q) ||
+          (ex.type || '').toLowerCase().includes(q) ||
+          (ex.level || '').toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [allExercises, exerciseSearch, exerciseLevelFilter]);
+
+  const totalExercisePages = Math.max(1, Math.ceil(filteredExercises.length / EXERCISES_PER_PAGE));
+  const safeExercisePage = Math.min(exercisePage, totalExercisePages);
+  const paginatedExercises = useMemo(() => {
+    const start = (safeExercisePage - 1) * EXERCISES_PER_PAGE;
+    return filteredExercises.slice(start, start + EXERCISES_PER_PAGE);
+  }, [filteredExercises, safeExercisePage]);
 
   // --- Student CRUD ---
   const handleOpenCreateStudent = () => {
@@ -621,6 +660,95 @@ export default function AdminPage() {
     }
   };
 
+  // --- Teachers / Staff ---
+  const filteredTeachers = useMemo(() => {
+    const q = teacherSearch.trim().toLowerCase();
+    if (!q) return teachers;
+    return teachers.filter(
+      (t) =>
+        (t.name || '').toLowerCase().includes(q) ||
+        (t.email || '').toLowerCase().includes(q)
+    );
+  }, [teachers, teacherSearch]);
+
+  const handleOpenCreateTeacher = () => {
+    setEditTeacherId(null);
+    setTeacherForm({
+      name: '',
+      email: '',
+      password: generateReadablePassword(),
+      role: 'teacher',
+    });
+    setOpenTeacherDialog(true);
+  };
+
+  const handleOpenEditTeacher = (t) => {
+    setEditTeacherId(t.id);
+    setTeacherForm({
+      name: t.name || '',
+      email: t.email || '',
+      password: '',
+      role: t.role || 'teacher',
+    });
+    setOpenTeacherDialog(true);
+  };
+
+  const handleSaveTeacher = async () => {
+    try {
+      setError('');
+      if (!teacherForm.name.trim() || !teacherForm.email.trim()) {
+        setError('Informe nome e e-mail do professor.');
+        return;
+      }
+      if (!editTeacherId && !teacherForm.password.trim()) {
+        setError('Defina uma senha para o novo professor.');
+        return;
+      }
+      if (editTeacherId) {
+        const payload = {
+          name: teacherForm.name.trim(),
+          email: teacherForm.email.trim(),
+        };
+        if (teacherForm.password.trim()) payload.password = teacherForm.password.trim();
+        await apiClient.put(`/users/${editTeacherId}`, payload);
+        flashNotice('Cadastro do professor atualizado!');
+      } else {
+        await apiClient.post('/users', {
+          name: teacherForm.name.trim(),
+          email: teacherForm.email.trim(),
+          password: teacherForm.password.trim(),
+          role: teacherForm.role === 'admin' ? 'admin' : 'teacher',
+        });
+        setCreatedTeacherCreds({
+          name: teacherForm.name.trim(),
+          email: teacherForm.email.trim(),
+          password: teacherForm.password.trim(),
+          roleLabel: teacherForm.role === 'admin' ? 'Administrador' : 'Professor',
+        });
+        flashNotice('Professor cadastrado com sucesso!');
+      }
+      setOpenTeacherDialog(false);
+      await loadAll();
+    } catch (err) {
+      setError('Erro ao salvar professor: ' + (err.response?.data?.error || err.message));
+    }
+  };
+
+  const handleDeleteTeacher = async (t) => {
+    if (t.id === user?.id) {
+      setError('Você não pode excluir sua própria conta.');
+      return;
+    }
+    if (!window.confirm(`Excluir a conta de ${t.name} (${t.email})?`)) return;
+    try {
+      await apiClient.delete(`/users/${t.id}`);
+      flashNotice('Conta removida.');
+      await loadAll();
+    } catch (err) {
+      setError('Erro ao excluir: ' + (err.response?.data?.error || err.message));
+    }
+  };
+
   // --- Attendance ---
   const handleOpenAttendance = (att = null) => {
     if (att) {
@@ -713,14 +841,14 @@ export default function AdminPage() {
               </Typography>
               <Chip
                 size="small"
-                label="Admin"
+                label={isMainAdmin ? 'Admin' : 'Professor'}
                 sx={{
                   ml: 0.5,
                   height: 22,
                   fontSize: '0.7rem',
                   fontWeight: 700,
-                  bgcolor: 'rgba(20, 184, 166, 0.14)',
-                  color: '#5eead4',
+                  bgcolor: isMainAdmin ? 'rgba(20, 184, 166, 0.14)' : 'rgba(14, 165, 233, 0.16)',
+                  color: isMainAdmin ? '#5eead4' : '#38bdf8',
                 }}
               />
             </Box>
@@ -816,6 +944,9 @@ export default function AdminPage() {
               <Tab icon={<MenuBookRoundedIcon fontSize="small" />} iconPosition="start" label="Atividades" />
               <Tab icon={<EventAvailableRoundedIcon fontSize="small" />} iconPosition="start" label="Frequência" />
               <Tab icon={<AssessmentRoundedIcon fontSize="small" />} iconPosition="start" label="Acompanhamento" />
+              {isMainAdmin && (
+                <Tab icon={<SchoolRoundedIcon fontSize="small" />} iconPosition="start" label={`Professores (${teachers.length})`} />
+              )}
             </Tabs>
 
             <Box sx={{ p: { xs: 2, sm: 3 } }}>
@@ -952,12 +1083,15 @@ export default function AdminPage() {
               {/* ==================== ABA 1: ATIVIDADES ==================== */}
               {tab === 1 && (
                 <Box>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 2, mb: 2.5 }}>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 2, mb: 1.75 }}>
                     <TextField
                       size="small"
                       placeholder="Buscar atividade..."
                       value={exerciseSearch}
-                      onChange={(e) => setExerciseSearch(e.target.value)}
+                      onChange={(e) => {
+                        setExerciseSearch(e.target.value);
+                        setExercisePage(1);
+                      }}
                       sx={{ width: { xs: '100%', sm: 260 } }}
                       InputProps={{
                         startAdornment: (
@@ -982,25 +1116,63 @@ export default function AdminPage() {
                     </Box>
                   </Box>
 
-                  <TableContainer>
-                    <Table size="small">
+                  {/* Filtros rápidos por nível CEFR */}
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
+                    <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                      {['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((lvl) => (
+                        <Chip
+                          key={lvl}
+                          size="small"
+                          label={lvl === 'ALL' ? `Todos (${allExercises.length})` : lvl}
+                          clickable
+                          onClick={() => {
+                            setExerciseLevelFilter(lvl);
+                            setExercisePage(1);
+                          }}
+                          sx={{
+                            fontWeight: 700,
+                            bgcolor: exerciseLevelFilter === lvl ? '#14b8a6' : 'rgba(255,255,255,0.05)',
+                            color: exerciseLevelFilter === lvl ? '#041214' : '#94a3b8',
+                          }}
+                        />
+                      ))}
+                    </Box>
+                    <Typography variant="caption" sx={{ color: '#94a3b8', fontWeight: 600 }}>
+                      {filteredExercises.length === 0
+                        ? '0 atividades'
+                        : `Exibindo ${(safeExercisePage - 1) * EXERCISES_PER_PAGE + 1}–${Math.min(
+                            safeExercisePage * EXERCISES_PER_PAGE,
+                            filteredExercises.length
+                          )} de ${filteredExercises.length}`}
+                    </Typography>
+                  </Box>
+
+                  <TableContainer
+                    sx={{
+                      maxHeight: 460,
+                      overflowY: 'auto',
+                      border: '1px solid rgba(255,255,255,0.07)',
+                      borderRadius: 2.5,
+                    }}
+                  >
+                    <Table size="small" stickyHeader>
                       <TableHead>
                         <TableRow>
-                          <TableCell sx={{ color: '#94a3b8', fontWeight: 600 }}>Título</TableCell>
-                          <TableCell sx={{ color: '#94a3b8', fontWeight: 600 }}>Tipo</TableCell>
-                          <TableCell sx={{ color: '#94a3b8', fontWeight: 600 }}>Nível</TableCell>
-                          <TableCell align="right" sx={{ color: '#94a3b8', fontWeight: 600 }}>Ações</TableCell>
+                          <TableCell sx={{ bgcolor: '#0f1722', color: '#94a3b8', fontWeight: 600 }}>Título</TableCell>
+                          <TableCell sx={{ bgcolor: '#0f1722', color: '#94a3b8', fontWeight: 600 }}>Tipo</TableCell>
+                          <TableCell sx={{ bgcolor: '#0f1722', color: '#94a3b8', fontWeight: 600 }}>Nível</TableCell>
+                          <TableCell align="right" sx={{ bgcolor: '#0f1722', color: '#94a3b8', fontWeight: 600 }}>Ações</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
-                        {filteredExercises.length === 0 ? (
+                        {paginatedExercises.length === 0 ? (
                           <TableRow>
                             <TableCell colSpan={4} align="center" sx={{ py: 4, color: '#64748b' }}>
-                              Nenhuma atividade cadastrada.
+                              Nenhuma atividade encontrada.
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredExercises.map((ex) => (
+                          paginatedExercises.map((ex) => (
                             <TableRow key={ex.id} hover>
                               <TableCell sx={{ fontWeight: 600 }}>{ex.title}</TableCell>
                               <TableCell>
@@ -1025,6 +1197,35 @@ export default function AdminPage() {
                       </TableBody>
                     </Table>
                   </TableContainer>
+
+                  {/* Paginação leve (30 por página) */}
+                  {totalExercisePages > 1 && (
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mt: 2 }}>
+                      <Typography variant="caption" sx={{ color: '#94a3b8' }}>
+                        Página <strong>{safeExercisePage}</strong> de <strong>{totalExercisePages}</strong> (30 por página)
+                      </Typography>
+                      <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          disabled={safeExercisePage <= 1}
+                          onClick={() => setExercisePage((p) => Math.max(1, p - 1))}
+                          sx={{ borderColor: 'rgba(255,255,255,0.16)', color: '#e2e8f0' }}
+                        >
+                          ← Anterior
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          disabled={safeExercisePage >= totalExercisePages}
+                          onClick={() => setExercisePage((p) => Math.min(totalExercisePages, p + 1))}
+                          sx={{ borderColor: 'rgba(255,255,255,0.16)', color: '#e2e8f0' }}
+                        >
+                          Próxima →
+                        </Button>
+                      </Box>
+                    </Box>
+                  )}
                 </Box>
               )}
 
@@ -1179,9 +1380,178 @@ export default function AdminPage() {
                   )}
                 </Box>
               )}
+              {/* ==================== ABA 4: PROFESSORES (SOMENTE ADMIN) ==================== */}
+              {tab === 4 && isMainAdmin && (
+                <Box>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 2, mb: 2.5 }}>
+                    <TextField
+                      size="small"
+                      placeholder="Buscar professor..."
+                      value={teacherSearch}
+                      onChange={(e) => setTeacherSearch(e.target.value)}
+                      sx={{ width: { xs: '100%', sm: 260 } }}
+                      InputProps={{
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <SearchRoundedIcon sx={{ fontSize: 18, color: '#64748b' }} />
+                          </InputAdornment>
+                        ),
+                      }}
+                    />
+                    <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={handleOpenCreateTeacher}>
+                      Novo professor
+                    </Button>
+                  </Box>
+
+                  <TableContainer>
+                    <Table size="small">
+                      <TableHead>
+                        <TableRow>
+                          <TableCell sx={{ color: '#94a3b8', fontWeight: 600 }}>Nome</TableCell>
+                          <TableCell sx={{ color: '#94a3b8', fontWeight: 600 }}>E-mail</TableCell>
+                          <TableCell sx={{ color: '#94a3b8', fontWeight: 600 }}>Perfil</TableCell>
+                          <TableCell align="right" sx={{ color: '#94a3b8', fontWeight: 600 }}>Ações</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {filteredTeachers.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={4} align="center" sx={{ py: 4, color: '#64748b' }}>
+                              Nenhum professor cadastrado.
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          filteredTeachers.map((t) => (
+                            <TableRow key={t.id} hover>
+                              <TableCell sx={{ fontWeight: 600 }}>
+                                {t.name} {t.id === user?.id && <Typography component="span" variant="caption" sx={{ color: '#5eead4', ml: 0.5 }}>(você)</Typography>}
+                              </TableCell>
+                              <TableCell sx={{ color: '#94a3b8' }}>{t.email}</TableCell>
+                              <TableCell>
+                                <Chip
+                                  size="small"
+                                  label={t.role === 'admin' ? 'Administrador' : 'Professor'}
+                                  sx={{
+                                    bgcolor: t.role === 'admin' ? 'rgba(20, 184, 166, 0.16)' : 'rgba(14, 165, 233, 0.16)',
+                                    color: t.role === 'admin' ? '#5eead4' : '#38bdf8',
+                                    fontWeight: 700,
+                                    fontSize: '0.72rem',
+                                  }}
+                                />
+                              </TableCell>
+                              <TableCell align="right">
+                                <IconButton size="small" onClick={() => handleOpenEditTeacher(t)} title="Editar">
+                                  <EditRoundedIcon fontSize="small" sx={{ color: '#94a3b8' }} />
+                                </IconButton>
+                                {t.id !== user?.id && (
+                                  <IconButton size="small" onClick={() => handleDeleteTeacher(t)} title="Excluir">
+                                    <DeleteOutlineRoundedIcon fontSize="small" sx={{ color: '#f87171' }} />
+                                  </IconButton>
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                </Box>
+              )}
             </Box>
           </Card>
         </Box>
+
+        {/* ==================== DIALOG: CADASTRAR / EDITAR PROFESSOR ==================== */}
+        <Dialog open={openTeacherDialog} onClose={() => setOpenTeacherDialog(false)} maxWidth="xs" fullWidth>
+          <DialogTitle sx={{ fontWeight: 700 }}>
+            {editTeacherId ? 'Editar Professor' : 'Cadastrar Novo Professor'}
+          </DialogTitle>
+          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '12px !important' }}>
+            <TextField
+              label="Nome completo"
+              fullWidth
+              value={teacherForm.name}
+              onChange={(e) => setTeacherForm({ ...teacherForm, name: e.target.value })}
+            />
+            <TextField
+              label="E-mail de acesso"
+              type="email"
+              fullWidth
+              value={teacherForm.email}
+              onChange={(e) => setTeacherForm({ ...teacherForm, email: e.target.value })}
+            />
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <TextField
+                label={editTeacherId ? 'Nova senha (opcional)' : 'Senha de acesso'}
+                fullWidth
+                value={teacherForm.password}
+                onChange={(e) => setTeacherForm({ ...teacherForm, password: e.target.value })}
+              />
+              <Button
+                variant="outlined"
+                onClick={() => setTeacherForm({ ...teacherForm, password: generateReadablePassword() })}
+                sx={{ flexShrink: 0, px: 1.5 }}
+              >
+                Gerar
+              </Button>
+            </Box>
+            {!editTeacherId && (
+              <FormControl fullWidth size="small">
+                <InputLabel>Perfil de acesso</InputLabel>
+                <Select
+                  label="Perfil de acesso"
+                  value={teacherForm.role}
+                  onChange={(e) => setTeacherForm({ ...teacherForm, role: e.target.value })}
+                >
+                  <MenuItem value="teacher">Professor (gerencia alunos, atividades e frequência)</MenuItem>
+                  <MenuItem value="admin">Administrador (acesso total + cadastro de professores)</MenuItem>
+                </Select>
+              </FormControl>
+            )}
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2.5 }}>
+            <Button onClick={() => setOpenTeacherDialog(false)} sx={{ color: '#94a3b8' }}>Cancelar</Button>
+            <Button variant="contained" onClick={handleSaveTeacher}>Salvar</Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* ==================== DIALOG: CREDENCIAIS DO PROFESSOR (COPIAR PRO WHATSAPP) ==================== */}
+        <Dialog open={Boolean(createdTeacherCreds)} onClose={() => setCreatedTeacherCreds(null)} maxWidth="xs" fullWidth>
+          <DialogTitle sx={{ fontWeight: 700 }}>Acesso do Professor Criado!</DialogTitle>
+          <DialogContent>
+            {createdTeacherCreds && (
+              <Box sx={{ p: 2, borderRadius: 2.5, bgcolor: '#080c12', border: '1px solid rgba(20,184,166,0.35)' }}>
+                <Typography variant="body2" sx={{ mb: 1, color: '#5eead4', fontWeight: 700 }}>
+                  {createdTeacherCreds.roleLabel} — {createdTeacherCreds.name}
+                </Typography>
+                <Typography variant="caption" display="block" sx={{ color: '#cbd5e1', fontFamily: 'monospace' }}>
+                  Link: https://plataforma-ingles-nine.vercel.app/login
+                </Typography>
+                <Typography variant="caption" display="block" sx={{ color: '#cbd5e1', fontFamily: 'monospace', mt: 0.5 }}>
+                  E-mail: {createdTeacherCreds.email}
+                </Typography>
+                <Typography variant="caption" display="block" sx={{ color: '#cbd5e1', fontFamily: 'monospace', mt: 0.5 }}>
+                  Senha: {createdTeacherCreds.password}
+                </Typography>
+              </Box>
+            )}
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2.5 }}>
+            <Button onClick={() => setCreatedTeacherCreds(null)} sx={{ color: '#94a3b8' }}>Fechar</Button>
+            <Button
+              variant="contained"
+              onClick={() => {
+                if (!createdTeacherCreds) return;
+                const txt = `Olá, ${createdTeacherCreds.name}! Seu acesso de ${createdTeacherCreds.roleLabel} na WiseEnglish foi criado:\n\n🔗 Link: https://plataforma-ingles-nine.vercel.app/login\n📧 E-mail: ${createdTeacherCreds.email}\n🔑 Senha: ${createdTeacherCreds.password}`;
+                navigator.clipboard?.writeText(txt);
+                flashNotice('Credenciais do professor copiadas para o WhatsApp!');
+                setCreatedTeacherCreds(null);
+              }}
+            >
+              Copiar pro WhatsApp
+            </Button>
+          </DialogActions>
+        </Dialog>
 
         {/* ==================== DIALOG: CRIAR / EDITAR ALUNO ==================== */}
         <Dialog open={openStudentDialog} onClose={() => setOpenStudentDialog(false)} maxWidth="sm" fullWidth>
