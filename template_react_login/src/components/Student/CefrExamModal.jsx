@@ -22,6 +22,7 @@ import StopRoundedIcon from '@mui/icons-material/StopRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import speechService from '../../utils/textToSpeech';
 import { CEFR_EXAMS, SKILL_WEIGHTS } from '../../data/cefrExamsData';
+import CefrCertificateView from './CefrCertificateView';
 
 function countWords(text = '') {
   return text.trim().split(/\s+/).filter(Boolean).length;
@@ -216,119 +217,12 @@ export default function CefrExamModal({
   // ==================== CERTIFICADO OFICIAL CEFR ====================
   if (showCertOnly && certToDisplay) {
     return (
-      <Box sx={{ maxWidth: 800, mx: 'auto' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5, flexWrap: 'wrap', gap: 1 }}>
-          <Button startIcon={<ArrowBackRoundedIcon />} onClick={onClose} sx={{ color: 'text.secondary' }}>
-            Voltar ao Nível {exam.code}
-          </Button>
-          <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<ReplayRoundedIcon />}
-              onClick={handleRetry}
-              sx={{ borderColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.2)', color: 'text.primary' }}
-            >
-              Refazer simulado
-            </Button>
-            <Button
-              size="small"
-              variant="contained"
-              startIcon={<PrintRoundedIcon />}
-              onClick={() => window.print()}
-              sx={{ bgcolor: '#4f46e5', color: '#ffffff', '&:hover': { bgcolor: '#4338ca' } }}
-            >
-              Imprimir / Salvar PDF
-            </Button>
-          </Box>
-        </Box>
-
-        <Card
-          sx={{
-            p: { xs: 3, sm: 5 },
-            textAlign: 'center',
-            background: isDark
-              ? 'radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.2), transparent 60%), linear-gradient(160deg, #0b1120 0%, #111827 100%)'
-              : 'radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.09), transparent 60%), #ffffff',
-            border: isDark ? '2px solid rgba(129, 140, 248, 0.45)' : '2px solid rgba(79, 70, 229, 0.35)',
-            boxShadow: isDark ? 'none' : '0 14px 40px rgba(15, 23, 42, 0.08)',
-            borderRadius: 4,
-          }}
-        >
-          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1.25, mb: 2 }}>
-            <Box component="img" src="/wiseenglish_logo.svg" alt="WiseEnglish" sx={{ width: 36, height: 36, borderRadius: '8px' }} />
-            <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', letterSpacing: '-0.02em', color: 'text.primary' }}>
-              Wise<span style={{ color: primary }}>English</span>
-            </Typography>
-          </Box>
-
-          <Typography variant="overline" sx={{ color: amberText, letterSpacing: '0.2em', fontWeight: 800 }}>
-            Certificado Internacional de Proficiência CEFR
-          </Typography>
-
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-            Certificamos que
-          </Typography>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.75, mb: 1.5 }}>
-            {studentName || 'Aluno WiseEnglish'}
-          </Typography>
-
-          <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 560, mx: 'auto', lineHeight: 1.7 }}>
-            concluiu todas as atividades e foi aprovado(a) na avaliação internacional em 5 competências do{' '}
-            <strong style={{ color: primary }}>Nível {certToDisplay.level} (CEFR)</strong> com nota ponderada de{' '}
-            <strong style={{ color: amberText }}>{certToDisplay.score.toFixed(1)} / 10.0</strong>.
-          </Typography>
-
-          {certToDisplay.skills && (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)' },
-                gap: 1.25,
-                mt: 3,
-                maxWidth: 560,
-                mx: 'auto',
-              }}
-            >
-              {Object.entries(certToDisplay.skills).map(([key, val]) => (
-                <Box
-                  key={key}
-                  sx={{
-                    p: 1.25,
-                    borderRadius: 2,
-                    bgcolor: surfaceInset,
-                    border: `1px solid ${border}`,
-                  }}
-                >
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                    {SKILL_WEIGHTS[key]?.label}
-                  </Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: SKILL_WEIGHTS[key]?.color }}>
-                    {val}%
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-          )}
-
-          <Divider sx={{ my: 3.5, borderColor: border }} />
-
-          <Box sx={{ display: 'flex', justifyContent: 'space-around', flexWrap: 'wrap', gap: 2 }}>
-            <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Data de emissão</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>{certToDisplay.date}</Typography>
-            </Box>
-            <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Referência</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: primary }}>CEFR {certToDisplay.level}</Typography>
-            </Box>
-            <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Código de Verificação</Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', fontFamily: 'monospace' }}>{certToDisplay.code}</Typography>
-            </Box>
-          </Box>
-        </Card>
-      </Box>
+      <CefrCertificateView
+        studentName={studentName}
+        cert={certToDisplay}
+        onBack={onClose}
+        onRetry={handleRetry}
+      />
     );
   }
 

@@ -229,8 +229,20 @@ export default function CefrZigZagTrail({
           px: { xs: 1, sm: 2 },
           '@keyframes wisePulse': {
             '0%': { boxShadow: `0 0 0 0 ${accent}66` },
-            '70%': { boxShadow: `0 0 0 14px ${accent}00` },
+            '70%': { boxShadow: `0 0 0 16px ${accent}00` },
             '100%': { boxShadow: `0 0 0 0 ${accent}00` },
+          },
+          '@keyframes wiseFloat': {
+            '0%, 100%': { transform: 'translateY(0px)' },
+            '50%': { transform: 'translateY(-6px)' },
+          },
+          '@keyframes wiseNodeIn': {
+            '0%': { opacity: 0, transform: 'translateY(14px)' },
+            '100%': { opacity: 1, transform: 'translateY(0px)' },
+          },
+          '@keyframes wiseDashFlow': {
+            '0%': { strokeDashoffset: 28 },
+            '100%': { strokeDashoffset: 0 },
           },
         }}
       >
@@ -254,9 +266,17 @@ export default function CefrZigZagTrail({
           const x1 = 160 + dir * 72;
           const x2 = 160 + nextDir * 72;
           const connectorDone = isCompleted;
+          const connectorActive = isCurrent;
 
           return (
-            <Box key={lesson.id} sx={{ position: 'relative' }}>
+            <Box
+              key={lesson.id}
+              sx={{
+                position: 'relative',
+                animation: 'wiseNodeIn 0.42s ease both',
+                animationDelay: `${Math.min(idx * 55, 360)}ms`,
+              }}
+            >
               {/* Linha do Nó + Card descritivo */}
               <Box
                 sx={{
@@ -275,20 +295,27 @@ export default function CefrZigZagTrail({
                 {/* Medalhão circular com anel de progresso */}
                 <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                   {isCurrent && (
-                    <Chip
-                      size="small"
-                      label={done > 0 ? 'CONTINUAR AQUI' : 'PRÓXIMA LIÇÃO'}
+                    <Box
                       sx={{
-                        mb: 1,
-                        height: 22,
-                        fontSize: '0.66rem',
-                        fontWeight: 800,
-                        letterSpacing: '0.04em',
-                        bgcolor: accent,
-                        color: '#ffffff',
-                        boxShadow: `0 4px 12px ${accent}55`,
+                        mb: 1.1,
+                        position: 'relative',
+                        animation: 'wiseFloat 2s ease-in-out infinite',
                       }}
-                    />
+                    >
+                      <Chip
+                        size="small"
+                        label={done > 0 ? '📍 VOCÊ ESTÁ AQUI' : '✨ COMEÇAR AQUI'}
+                        sx={{
+                          height: 24,
+                          fontSize: '0.67rem',
+                          fontWeight: 800,
+                          letterSpacing: '0.04em',
+                          background: `linear-gradient(135deg, ${accent}, #6366f1)`,
+                          color: '#ffffff',
+                          boxShadow: `0 6px 16px ${accent}55`,
+                        }}
+                      />
+                    </Box>
                   )}
 
                   <Box
@@ -496,13 +523,20 @@ export default function CefrZigZagTrail({
                     stroke={
                       connectorDone
                         ? '#10b981'
+                        : connectorActive
+                        ? accent
                         : isDark
-                        ? 'rgba(148, 163, 184, 0.26)'
-                        : 'rgba(100, 116, 139, 0.28)'
+                        ? 'rgba(148, 163, 184, 0.28)'
+                        : 'rgba(100, 116, 139, 0.3)'
                     }
-                    strokeWidth={connectorDone ? 4 : 3}
+                    strokeWidth={connectorDone ? 4.5 : connectorActive ? 3.5 : 3}
                     strokeDasharray={connectorDone ? 'none' : '7 7'}
                     strokeLinecap="round"
+                    style={
+                      !connectorDone && connectorActive
+                        ? { animation: 'wiseDashFlow 1.4s linear infinite' }
+                        : undefined
+                    }
                   />
                 </svg>
               </Box>
