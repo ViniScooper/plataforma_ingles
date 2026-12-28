@@ -5,7 +5,7 @@
       "destination": "https://scholar-campus-indicated-enhancements.trycloudflare.com/api/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }
   ]

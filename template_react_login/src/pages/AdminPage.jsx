@@ -1525,7 +1525,7 @@ export default function AdminPage() {
                   {createdTeacherCreds.roleLabel} — {createdTeacherCreds.name}
                 </Typography>
                 <Typography variant="caption" display="block" sx={{ color: '#cbd5e1', fontFamily: 'monospace' }}>
-                  Link: https://plataforma-ingles-nine.vercel.app/login
+                  Link: {`${window.location.origin}/login`}
                 </Typography>
                 <Typography variant="caption" display="block" sx={{ color: '#cbd5e1', fontFamily: 'monospace', mt: 0.5 }}>
                   E-mail: {createdTeacherCreds.email}
@@ -1542,7 +1542,7 @@ export default function AdminPage() {
               variant="contained"
               onClick={() => {
                 if (!createdTeacherCreds) return;
-                const txt = `Olá, ${createdTeacherCreds.name}! Seu acesso de ${createdTeacherCreds.roleLabel} na WiseEnglish foi criado:\n\n🔗 Link: https://plataforma-ingles-nine.vercel.app/login\n📧 E-mail: ${createdTeacherCreds.email}\n🔑 Senha: ${createdTeacherCreds.password}`;
+                const txt = `Olá, ${createdTeacherCreds.name}! Seu acesso de ${createdTeacherCreds.roleLabel} na WiseEnglish foi criado:\n\n🔗 Link: ${window.location.origin}/login\n📧 E-mail: ${createdTeacherCreds.email}\n🔑 Senha: ${createdTeacherCreds.password}`;
                 navigator.clipboard?.writeText(txt);
                 flashNotice('Credenciais do professor copiadas para o WhatsApp!');
                 setCreatedTeacherCreds(null);
