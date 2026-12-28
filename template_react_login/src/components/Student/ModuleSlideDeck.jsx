@@ -5,6 +5,8 @@ import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import VolumeUpRoundedIcon from '@mui/icons-material/VolumeUpRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import FullscreenRoundedIcon from '@mui/icons-material/FullscreenRounded';
+import FullscreenExitRoundedIcon from '@mui/icons-material/FullscreenExitRounded';
 import speechService from '../../utils/textToSpeech';
 import { MODULE_1_INFO, MODULE_1_SLIDES } from '../../data/module1ToBeData';
 
@@ -316,11 +318,27 @@ export default function ModuleSlideDeck({
   const tipText = isDark ? '#c7d2fe' : '#312e81';
 
   const [index, setIndex] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const deckRef = useRef(null);
   const touchStartX = useRef(0);
   const slide = slides[index] || slides[0];
   const total = slides.length;
   const progress = Math.round(((index + 1) / total) * 100);
   const isLast = index === total - 1;
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement && deckRef.current?.requestFullscreen) {
+      deckRef.current.requestFullscreen().catch(() => {});
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
 
   useEffect(() => {
     setIndex(0);
@@ -354,32 +372,88 @@ export default function ModuleSlideDeck({
     }
   };
 
+  const speakAllSlideExamples = () => {
+    const phrases = [];
+    if (slide.highlights) slide.highlights.forEach((h) => h.example && phrases.push(h.example));
+    if (slide.groups) slide.groups.forEach((g) => g.example && phrases.push(g.example));
+    if (slide.examples) slide.examples.forEach((ex) => ex.en && phrases.push(ex.en));
+    if (slide.pairs) slide.pairs.forEach((p) => p.sample && phrases.push(p.sample));
+    if (slide.swaps) slide.swaps.forEach((sw) => sw.question && phrases.push(sw.question));
+    if (slide.dialogue) slide.dialogue.forEach((d) => d.en && phrases.push(d.en));
+    if (slide.scenarios) slide.scenarios.forEach((sc) => sc.en && phrases.push(sc.en));
+    if (slide.traps) slide.traps.forEach((t) => t.right && phrases.push(t.right));
+    if (phrases.length > 0) {
+      speak(phrases.slice(0, 6).join('. '));
+    }
+  };
+
+  const hasRightContent = Boolean(
+    slide.highlights ||
+    slide.groups ||
+    slide.examples ||
+    slide.pairs ||
+    slide.swaps ||
+    slide.dialogue ||
+    slide.scenarios ||
+    slide.traps ||
+    slide.summaryRows
+  );
+
   return (
-    <Box sx={{ maxWidth: 820, mx: 'auto' }}>
-      {/* Barra superior do deck */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, gap: 2 }}>
+    <Box
+      ref={deckRef}
+      sx={{
+        maxWidth: isFullscreen ? '100%' : 980,
+        mx: 'auto',
+        ...(isFullscreen
+          ? {
+              minHeight: '100vh',
+              p: { xs: 2, sm: 3.5 },
+              bgcolor: isDark ? '#0b1120' : '#f8fafc',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+            }
+          : {}),
+      }}
+    >
+      {/* Barra superior compacta */}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.25, gap: 1.5 }}>
         <Button
+          size="small"
           startIcon={<ArrowBackRoundedIcon />}
           onClick={onClose}
           sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary', bgcolor: primaryBg } }}
         >
-          Voltar ao painel
+          Voltar
         </Button>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-          {title} • Slide {index + 1} de {total}
+        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textAlign: 'center' }}>
+          {title} • Slide {index + 1}/{total}
         </Typography>
-        <IconButton size="small" onClick={onClose} sx={{ color: 'text.secondary' }}>
-          <CloseRoundedIcon fontSize="small" />
-        </IconButton>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <Tooltip title="Ouvir exemplos deste slide">
+            <IconButton size="small" onClick={speakAllSlideExamples} sx={{ color: primary }}>
+              <VolumeUpRoundedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title={isFullscreen ? 'Sair da tela cheia' : 'Modo tela cheia'}>
+            <IconButton size="small" onClick={toggleFullscreen} sx={{ color: 'text.secondary' }}>
+              {isFullscreen ? <FullscreenExitRoundedIcon fontSize="small" /> : <FullscreenRoundedIcon fontSize="small" />}
+            </IconButton>
+          </Tooltip>
+          <IconButton size="small" onClick={onClose} sx={{ color: 'text.secondary' }}>
+            <CloseRoundedIcon fontSize="small" />
+          </IconButton>
+        </Box>
       </Box>
 
       <LinearProgress
         variant="determinate"
         value={progress}
         sx={{
-          height: 6,
+          height: 5,
           borderRadius: 99,
-          mb: 2.5,
+          mb: 1.5,
           bgcolor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)',
           '& .MuiLinearProgress-bar': {
             borderRadius: 99,
@@ -388,13 +462,13 @@ export default function ModuleSlideDeck({
         }}
       />
 
-      {/* Card do Slide (adaptado ao Modo Claro e Modo Escuro) */}
+      {/* Card Widescreen 16:9 (zero scroll em notebooks 1366x768+) */}
       <Card
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         sx={{
-          p: { xs: 2.5, sm: 4 },
-          minHeight: 460,
+          p: { xs: 2, sm: 2.75 },
+          minHeight: { xs: 'auto', md: 440 },
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -404,399 +478,465 @@ export default function ModuleSlideDeck({
           color: 'text.primary',
           border: isDark ? '1px solid rgba(129, 140, 248, 0.28)' : '1px solid rgba(79, 70, 229, 0.16)',
           boxShadow: isDark ? 'none' : '0 10px 30px rgba(15, 23, 42, 0.06)',
+          '@keyframes slideFadeIn': {
+            '0%': { opacity: 0, transform: 'translateX(14px)' },
+            '100%': { opacity: 1, transform: 'translateX(0)' },
+          },
         }}
       >
-        <Box>
-          <Chip
-            size="small"
-            label={`${index + 1}/${total} • ${slide.tag}`}
-            sx={{
-              mb: 1.5,
-              bgcolor: primaryBg,
-              color: primary,
-              border: `1px solid ${primaryBorder}`,
-              fontWeight: 700,
-            }}
-          />
-
-          <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: '-0.02em', mb: 0.75, color: 'text.primary' }}>
-            {slide.title}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.6 }}>
-            {slide.subtitle}
-          </Typography>
-
-          {/* Ilustração SVG */}
-          {slide.illustration && (
-            <Box sx={{ mb: 3 }}>
-              <SlideIllustration type={slide.illustration} isDark={isDark} />
+        <Box
+          key={index}
+          sx={{
+            animation: 'slideFadeIn 0.28s ease both',
+            display: 'grid',
+            gridTemplateColumns: {
+              xs: '1fr',
+              md: hasRightContent ? 'minmax(270px, 38%) 1fr' : '1fr',
+            },
+            gap: { xs: 2, md: 3 },
+            alignItems: 'center',
+          }}
+        >
+          {/* COLUNA ESQUERDA: Tag + Título + Ilustração + Dica */}
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+            <Box>
+              <Chip
+                size="small"
+                label={`${index + 1}/${total} • ${slide.tag}`}
+                sx={{
+                  mb: 1,
+                  height: 22,
+                  fontSize: '0.7rem',
+                  bgcolor: primaryBg,
+                  color: primary,
+                  border: `1px solid ${primaryBorder}`,
+                  fontWeight: 700,
+                }}
+              />
+              <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2, color: 'text.primary', fontSize: { xs: '1.15rem', sm: '1.3rem' } }}>
+                {slide.title}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, lineHeight: 1.45, fontSize: '0.84rem' }}>
+                {slide.subtitle}
+              </Typography>
             </Box>
-          )}
 
-          {/* Slide 1: Highlights */}
-          {slide.highlights && (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, mb: 2.5 }}>
-              {slide.highlights.map((h, i) => (
+            {/* Ilustração SVG compacta */}
+            {slide.illustration && (
+              <Box sx={{ '& svg': { maxHeight: { xs: 140, md: 150 }, width: '100%' } }}>
+                <SlideIllustration type={slide.illustration} isDark={isDark} />
+              </Box>
+            )}
+
+            {/* Dica de ouro */}
+            {slide.tip && (
+              <Box
+                sx={{
+                  p: 1.25,
+                  borderRadius: 2,
+                  bgcolor: tipBg,
+                  border: `1px solid ${primaryBorder}`,
+                }}
+              >
+                <Typography variant="caption" sx={{ color: tipText, lineHeight: 1.45, display: 'block', fontWeight: 500 }}>
+                  💡 {slide.tip}
+                </Typography>
+              </Box>
+            )}
+          </Box>
+
+          {/* COLUNA DIREITA: Conteúdo prático compacto */}
+          {hasRightContent && (
+            <Box>
+              {/* Slide 1: Highlights */}
+              {slide.highlights && (
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.1 }}>
+                  {slide.highlights.map((h, i) => (
+                    <Box
+                      key={i}
+                      sx={{
+                        p: 1.5,
+                        borderRadius: 2.5,
+                        bgcolor: insetBg,
+                        border: `1px solid ${insetBorder}`,
+                      }}
+                    >
+                      <Typography variant="caption" sx={{ color: primary, fontWeight: 700 }}>
+                        {h.label}
+                      </Typography>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 0.35 }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                          {h.example}
+                        </Typography>
+                        <Tooltip title="Ouvir pronúncia">
+                          <IconButton size="small" onClick={() => speak(h.example)} sx={{ color: primary, p: 0.4 }}>
+                            <VolumeUpRoundedIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                      <Typography variant="caption" color="text.secondary">
+                        {h.translation}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+
+              {/* Slide 2: Groups AM / IS / ARE */}
+              {slide.groups && (
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 1.1 }}>
+                  {slide.groups.map((g) => (
+                    <Box
+                      key={g.verb}
+                      sx={{
+                        p: 1.5,
+                        borderRadius: 2.5,
+                        bgcolor: insetBg,
+                        border: `1px solid ${g.color}55`,
+                      }}
+                    >
+                      <Typography sx={{ fontWeight: 800, fontSize: '1rem', color: g.color, mb: 0.5 }}>
+                        {g.verb}
+                      </Typography>
+                      <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mb: 1 }}>
+                        {g.subjects.map((s) => (
+                          <Chip
+                            key={s}
+                            size="small"
+                            label={s}
+                            sx={{
+                              height: 22,
+                              fontSize: '0.72rem',
+                              bgcolor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)',
+                              color: 'text.primary',
+                              fontWeight: 600,
+                            }}
+                          />
+                        ))}
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.82rem' }}>
+                          {g.example}
+                        </Typography>
+                        <IconButton size="small" onClick={() => speak(g.example)} sx={{ color: g.color, p: 0.35 }}>
+                          <VolumeUpRoundedIcon sx={{ fontSize: 17 }} />
+                        </IconButton>
+                      </Box>
+                      <Typography variant="caption" color="text.secondary">
+                        {g.translation}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+
+              {/* Examples (2 colunas quando >= 4 itens para eliminar scroll) */}
+              {slide.examples && (
                 <Box
-                  key={i}
                   sx={{
-                    p: 2,
-                    borderRadius: 2.5,
-                    bgcolor: insetBg,
-                    border: `1px solid ${insetBorder}`,
+                    display: 'grid',
+                    gridTemplateColumns: {
+                      xs: '1fr',
+                      sm: slide.examples.length >= 4 ? '1fr 1fr' : '1fr',
+                    },
+                    gap: 1,
                   }}
                 >
-                  <Typography variant="caption" sx={{ color: primary, fontWeight: 700 }}>
-                    {h.label}
-                  </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 0.5 }}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                      {h.example}
-                    </Typography>
-                    <Tooltip title="Ouvir pronúncia">
-                      <IconButton size="small" onClick={() => speak(h.example)} sx={{ color: primary }}>
+                  {slide.examples.map((ex, i) => (
+                    <Box
+                      key={i}
+                      sx={{
+                        px: 1.5,
+                        py: 1,
+                        borderRadius: 2,
+                        bgcolor: insetBg,
+                        border: `1px solid ${insetBorder}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 1,
+                      }}
+                    >
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', fontSize: '0.85rem', lineHeight: 1.3 }}>
+                          {ex.en}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.25 }}>
+                          {ex.pt}
+                        </Typography>
+                      </Box>
+                      <IconButton size="small" onClick={() => speak(ex.en)} sx={{ color: primary, p: 0.4, flexShrink: 0 }}>
+                        <VolumeUpRoundedIcon sx={{ fontSize: 18 }} />
+                      </IconButton>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+
+              {/* Contractions */}
+              {slide.pairs && (
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
+                  {slide.pairs.map((p) => (
+                    <Box
+                      key={p.full}
+                      sx={{
+                        px: 1.5,
+                        py: 1,
+                        borderRadius: 2,
+                        bgcolor: insetBg,
+                        border: `1px solid ${insetBorder}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <Box>
+                        <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', fontSize: '0.84rem' }}>
+                          <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>{p.full}</span> →{' '}
+                          <span style={{ color: primary }}>{p.short}</span>
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {p.sample}
+                        </Typography>
+                      </Box>
+                      <IconButton size="small" onClick={() => speak(p.sample)} sx={{ color: primary, p: 0.4 }}>
+                        <VolumeUpRoundedIcon sx={{ fontSize: 18 }} />
+                      </IconButton>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+
+              {/* Question Swaps */}
+              {slide.swaps && (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  {slide.swaps.map((sw, i) => (
+                    <Box
+                      key={i}
+                      sx={{
+                        p: 1.4,
+                        borderRadius: 2,
+                        bgcolor: insetBg,
+                        border: `1px solid ${insetBorder}`,
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 1,
+                      }}
+                    >
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">
+                          {sw.statement} →
+                        </Typography>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: primary }}>
+                          {sw.question}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Respostas curtas: <strong>{sw.shortYes}</strong> / <strong>{sw.shortNo}</strong>
+                        </Typography>
+                      </Box>
+                      <IconButton size="small" onClick={() => speak(sw.question)} sx={{ color: primary, p: 0.4 }}>
                         <VolumeUpRoundedIcon fontSize="small" />
                       </IconButton>
-                    </Tooltip>
-                  </Box>
-                  <Typography variant="caption" color="text.secondary">
-                    {h.translation}
-                  </Typography>
+                    </Box>
+                  ))}
                 </Box>
-              ))}
-            </Box>
-          )}
+              )}
 
-          {/* Slide 2: Groups AM / IS / ARE */}
-          {slide.groups && (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 1.5, mb: 2.5 }}>
-              {slide.groups.map((g) => (
-                <Box
-                  key={g.verb}
-                  sx={{
-                    p: 2,
-                    borderRadius: 2.5,
-                    bgcolor: insetBg,
-                    border: `1px solid ${g.color}55`,
-                  }}
-                >
-                  <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', color: g.color, mb: 0.75 }}>
-                    {g.verb}
-                  </Typography>
-                  <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', mb: 1.25 }}>
-                    {g.subjects.map((s) => (
+              {/* Real-life Dialogue */}
+              {slide.dialogue && (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  {slide.dialogue.map((line, i) => (
+                    <Box
+                      key={i}
+                      sx={{
+                        alignSelf: line.side === 'left' ? 'flex-start' : 'flex-end',
+                        maxWidth: '90%',
+                        px: 1.6,
+                        py: 1.1,
+                        borderRadius: 2.5,
+                        bgcolor: line.side === 'left'
+                          ? (isDark ? 'rgba(99, 102, 241, 0.16)' : 'rgba(79, 70, 229, 0.08)')
+                          : (isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.08)'),
+                        border: `1px solid ${line.side === 'left' ? primaryBorder : 'rgba(16, 185, 129, 0.3)'}`,
+                      }}
+                    >
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.25 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: line.side === 'left' ? primary : greenText }}>
+                          {line.speaker}
+                        </Typography>
+                        <IconButton size="small" onClick={() => speak(line.en)} sx={{ color: 'text.secondary', p: 0.2 }}>
+                          <VolumeUpRoundedIcon sx={{ fontSize: 15 }} />
+                        </IconButton>
+                      </Box>
+                      <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: '0.84rem' }}>
+                        {line.en}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {line.pt}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+
+              {/* Travel Scenarios */}
+              {slide.scenarios && (
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
+                  {slide.scenarios.map((sc, i) => (
+                    <Box
+                      key={i}
+                      sx={{
+                        p: 1.4,
+                        borderRadius: 2,
+                        bgcolor: insetBg,
+                        border: `1px solid ${insetBorder}`,
+                      }}
+                    >
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Chip
+                          size="small"
+                          label={sc.place}
+                          sx={{
+                            height: 20,
+                            fontSize: '0.68rem',
+                            bgcolor: isDark ? 'rgba(56,189,248,0.16)' : 'rgba(2,132,199,0.1)',
+                            color: isDark ? '#7dd3fc' : '#0369a1',
+                            fontWeight: 700,
+                          }}
+                        />
+                        <IconButton size="small" onClick={() => speak(sc.en)} sx={{ color: primary, p: 0.35 }}>
+                          <VolumeUpRoundedIcon sx={{ fontSize: 17 }} />
+                        </IconButton>
+                      </Box>
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', mt: 0.6, fontSize: '0.84rem' }}>
+                        {sc.en}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {sc.pt}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+
+              {/* Common Traps */}
+              {slide.traps && (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  {slide.traps.map((t, i) => (
+                    <Box
+                      key={i}
+                      sx={{
+                        p: 1.35,
+                        borderRadius: 2,
+                        bgcolor: insetBg,
+                        border: `1px solid ${insetBorder}`,
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 1,
+                      }}
+                    >
+                      <Box>
+                        <Typography variant="body2" sx={{ color: redText, textDecoration: 'line-through', fontSize: '0.82rem' }}>
+                          ✗ {t.wrong}
+                        </Typography>
+                        <Typography variant="body2" sx={{ color: greenText, fontWeight: 700, fontSize: '0.84rem' }}>
+                          ✓ {t.right}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {t.why}
+                        </Typography>
+                      </Box>
+                      <IconButton size="small" onClick={() => speak(t.right)} sx={{ color: greenText, p: 0.4 }}>
+                        <VolumeUpRoundedIcon fontSize="small" />
+                      </IconButton>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+
+              {/* Summary Table */}
+              {slide.summaryRows && (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  {slide.summaryRows.map((row) => (
+                    <Box
+                      key={row.type}
+                      sx={{
+                        p: 1.4,
+                        borderRadius: 2,
+                        bgcolor: insetBg,
+                        border: `1px solid ${primaryBorder}`,
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 1,
+                      }}
+                    >
+                      <Box>
+                        <Typography variant="caption" sx={{ color: primary, fontWeight: 700 }}>
+                          {row.type}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.82rem' }}>
+                          {row.rule}
+                        </Typography>
+                      </Box>
                       <Chip
-                        key={s}
                         size="small"
-                        label={s}
+                        label={row.example}
                         sx={{
-                          bgcolor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)',
-                          color: 'text.primary',
-                          fontWeight: 600,
+                          bgcolor: primaryBg,
+                          color: isDark ? '#f8fafc' : '#312e81',
+                          fontWeight: 700,
                         }}
                       />
-                    ))}
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                      {g.example}
-                    </Typography>
-                    <IconButton size="small" onClick={() => speak(g.example)} sx={{ color: g.color }}>
-                      <VolumeUpRoundedIcon fontSize="small" />
-                    </IconButton>
-                  </Box>
-                  <Typography variant="caption" color="text.secondary">
-                    {g.translation}
-                  </Typography>
+                    </Box>
+                  ))}
                 </Box>
-              ))}
-            </Box>
-          )}
-
-          {/* Slides 3 e 5: Examples */}
-          {slide.examples && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mb: 2.5 }}>
-              {slide.examples.map((ex, i) => (
-                <Box
-                  key={i}
-                  sx={{
-                    px: 2,
-                    py: 1.25,
-                    borderRadius: 2,
-                    bgcolor: insetBg,
-                    border: `1px solid ${insetBorder}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 1.5,
-                  }}
-                >
-                  <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                      {ex.en}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {ex.pt}
-                    </Typography>
-                  </Box>
-                  <IconButton size="small" onClick={() => speak(ex.en)} sx={{ color: primary }}>
-                    <VolumeUpRoundedIcon fontSize="small" />
-                  </IconButton>
-                </Box>
-              ))}
-            </Box>
-          )}
-
-          {/* Slide 4: Contractions */}
-          {slide.pairs && (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25, mb: 2.5 }}>
-              {slide.pairs.map((p) => (
-                <Box
-                  key={p.full}
-                  sx={{
-                    px: 2,
-                    py: 1.25,
-                    borderRadius: 2,
-                    bgcolor: insetBg,
-                    border: `1px solid ${insetBorder}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                      <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>{p.full}</span> →{' '}
-                      <span style={{ color: primary }}>{p.short}</span>
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {p.sample}
-                    </Typography>
-                  </Box>
-                  <IconButton size="small" onClick={() => speak(p.sample)} sx={{ color: primary }}>
-                    <VolumeUpRoundedIcon fontSize="small" />
-                  </IconButton>
-                </Box>
-              ))}
-            </Box>
-          )}
-
-          {/* Slide 6: Question Swaps */}
-          {slide.swaps && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, mb: 2.5 }}>
-              {slide.swaps.map((sw, i) => (
-                <Box
-                  key={i}
-                  sx={{
-                    p: 2,
-                    borderRadius: 2.5,
-                    bgcolor: insetBg,
-                    border: `1px solid ${insetBorder}`,
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 1.5,
-                  }}
-                >
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">
-                      {sw.statement} →
-                    </Typography>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 700, color: primary }}>
-                      {sw.question}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Respostas curtas: <strong>{sw.shortYes}</strong> / <strong>{sw.shortNo}</strong>
-                    </Typography>
-                  </Box>
-                  <IconButton size="small" onClick={() => speak(sw.question)} sx={{ color: primary }}>
-                    <VolumeUpRoundedIcon fontSize="small" />
-                  </IconButton>
-                </Box>
-              ))}
-            </Box>
-          )}
-
-          {/* Slide 7: Real-life Dialogue */}
-          {slide.dialogue && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mb: 2.5 }}>
-              {slide.dialogue.map((line, i) => (
-                <Box
-                  key={i}
-                  sx={{
-                    alignSelf: line.side === 'left' ? 'flex-start' : 'flex-end',
-                    maxWidth: '88%',
-                    p: 2,
-                    borderRadius: 3,
-                    bgcolor: line.side === 'left'
-                      ? (isDark ? 'rgba(99, 102, 241, 0.16)' : 'rgba(79, 70, 229, 0.08)')
-                      : (isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.08)'),
-                    border: `1px solid ${line.side === 'left' ? primaryBorder : 'rgba(16, 185, 129, 0.3)'}`,
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
-                    <Typography variant="caption" sx={{ fontWeight: 700, color: line.side === 'left' ? primary : greenText }}>
-                      {line.speaker}
-                    </Typography>
-                    <IconButton size="small" onClick={() => speak(line.en)} sx={{ color: 'text.secondary', p: 0.25 }}>
-                      <VolumeUpRoundedIcon sx={{ fontSize: 16 }} />
-                    </IconButton>
-                  </Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', mt: 0.25 }}>
-                    {line.en}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {line.pt}
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-          )}
-
-          {/* Slide 8: Travel Scenarios */}
-          {slide.scenarios && (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, mb: 2.5 }}>
-              {slide.scenarios.map((sc, i) => (
-                <Box
-                  key={i}
-                  sx={{
-                    p: 2,
-                    borderRadius: 2.5,
-                    bgcolor: insetBg,
-                    border: `1px solid ${insetBorder}`,
-                  }}
-                >
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Chip
-                      size="small"
-                      label={sc.place}
-                      sx={{
-                        height: 22,
-                        bgcolor: isDark ? 'rgba(56,189,248,0.16)' : 'rgba(2,132,199,0.1)',
-                        color: isDark ? '#7dd3fc' : '#0369a1',
-                        fontWeight: 700,
-                      }}
-                    />
-                    <IconButton size="small" onClick={() => speak(sc.en)} sx={{ color: primary }}>
-                      <VolumeUpRoundedIcon fontSize="small" />
-                    </IconButton>
-                  </Box>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', mt: 1 }}>
-                    {sc.en}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {sc.pt}
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-          )}
-
-          {/* Slide 9: Common Traps */}
-          {slide.traps && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, mb: 2.5 }}>
-              {slide.traps.map((t, i) => (
-                <Box
-                  key={i}
-                  sx={{
-                    p: 1.75,
-                    borderRadius: 2.5,
-                    bgcolor: insetBg,
-                    border: `1px solid ${insetBorder}`,
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 1,
-                  }}
-                >
-                  <Box>
-                    <Typography variant="body2" sx={{ color: redText, textDecoration: 'line-through' }}>
-                      ✗ {t.wrong}
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: greenText, fontWeight: 700 }}>
-                      ✓ {t.right}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {t.why}
-                    </Typography>
-                  </Box>
-                  <IconButton size="small" onClick={() => speak(t.right)} sx={{ color: greenText }}>
-                    <VolumeUpRoundedIcon fontSize="small" />
-                  </IconButton>
-                </Box>
-              ))}
-            </Box>
-          )}
-
-          {/* Slide 10: Summary Table */}
-          {slide.summaryRows && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, mb: 2.5 }}>
-              {slide.summaryRows.map((row) => (
-                <Box
-                  key={row.type}
-                  sx={{
-                    p: 2,
-                    borderRadius: 2.5,
-                    bgcolor: insetBg,
-                    border: `1px solid ${primaryBorder}`,
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 1,
-                  }}
-                >
-                  <Box>
-                    <Typography variant="caption" sx={{ color: primary, fontWeight: 700 }}>
-                      {row.type}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {row.rule}
-                    </Typography>
-                  </Box>
-                  <Chip
-                    label={row.example}
-                    sx={{
-                      bgcolor: primaryBg,
-                      color: isDark ? '#f8fafc' : '#312e81',
-                      fontWeight: 700,
-                    }}
-                  />
-                </Box>
-              ))}
-            </Box>
-          )}
-
-          {/* Dica do slide */}
-          {slide.tip && (
-            <Box
-              sx={{
-                p: 1.75,
-                borderRadius: 2.5,
-                bgcolor: tipBg,
-                border: `1px solid ${primaryBorder}`,
-              }}
-            >
-              <Typography variant="caption" sx={{ color: tipText, lineHeight: 1.5, display: 'block', fontWeight: 500 }}>
-                💡 {slide.tip}
-              </Typography>
+              )}
             </Box>
           )}
         </Box>
 
-        {/* Controles inferiores */}
-        <Box sx={{ mt: 4, pt: 2.5, borderTop: `1px solid ${insetBorder}` }}>
-          {/* Pontinhos de navegação */}
-          <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.75, mb: 2.5 }}>
+        {/* Rodapé ultra-compacto (Anterior • Bolinhas • Próximo) */}
+        <Box
+          sx={{
+            mt: 2.25,
+            pt: 1.75,
+            borderTop: `1px solid ${insetBorder}`,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 1.5,
+          }}
+        >
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<ArrowBackRoundedIcon />}
+            disabled={index === 0}
+            onClick={() => setIndex((i) => Math.max(0, i - 1))}
+            sx={{
+              borderColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.2)',
+              color: 'text.primary',
+            }}
+          >
+            Anterior
+          </Button>
+
+          {/* Pontinhos clicáveis no centro */}
+          <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.65 }}>
             {slides.map((s, idx) => (
               <Box
                 key={s.id}
                 onClick={() => setIndex(idx)}
                 sx={{
-                  width: idx === index ? 24 : 8,
-                  height: 8,
+                  width: idx === index ? 22 : 7,
+                  height: 7,
                   borderRadius: 99,
                   cursor: 'pointer',
                   transition: 'all 0.2s',
@@ -810,52 +950,39 @@ export default function ModuleSlideDeck({
             ))}
           </Box>
 
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
+          {isLast ? (
             <Button
-              variant="outlined"
-              startIcon={<ArrowBackRoundedIcon />}
-              disabled={index === 0}
-              onClick={() => setIndex((i) => Math.max(0, i - 1))}
+              size="small"
+              variant="contained"
+              endIcon={<CheckCircleRoundedIcon />}
+              onClick={onFinishSlides}
               sx={{
-                borderColor: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.2)',
-                color: 'text.primary',
+                px: 2.5,
+                background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
+                color: '#ffffff',
+                boxShadow: '0 6px 16px rgba(79, 70, 229, 0.25)',
+                '&:hover': { filter: 'brightness(1.06)' },
               }}
             >
-              Anterior
+              Ir para as atividades
             </Button>
-
-            {isLast ? (
-              <Button
-                variant="contained"
-                endIcon={<CheckCircleRoundedIcon />}
-                onClick={onFinishSlides}
-                sx={{
-                  px: 3,
-                  background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
-                  color: '#ffffff',
-                  boxShadow: '0 8px 20px rgba(79, 70, 229, 0.25)',
-                  '&:hover': { filter: 'brightness(1.06)' },
-                }}
-              >
-                Ir para as atividades
-              </Button>
-            ) : (
-              <Button
-                variant="contained"
-                endIcon={<ArrowForwardRoundedIcon />}
-                onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
-                sx={{
-                  px: 3,
-                  background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
-                  color: '#ffffff',
-                  boxShadow: '0 8px 20px rgba(79, 70, 229, 0.25)',
-                  '&:hover': { filter: 'brightness(1.06)' },
-                }}
-              >
-                Próximo slide
-              </Button>
-            )}
-          </Box>
+          ) : (
+            <Button
+              size="small"
+              variant="contained"
+              endIcon={<ArrowForwardRoundedIcon />}
+              onClick={() => setIndex((i) => Math.min(total - 1, i + 1))}
+              sx={{
+                px: 2.5,
+                background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
+                color: '#ffffff',
+                boxShadow: '0 6px 16px rgba(79, 70, 229, 0.25)',
+                '&:hover': { filter: 'brightness(1.06)' },
+              }}
+            >
+              Próximo
+            </Button>
+          )}
         </Box>
       </Card>
     </Box>
