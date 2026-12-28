@@ -264,6 +264,446 @@ const ROLEPLAY_SCENARIOS = [
       },
     ],
   },
+  {
+    id: 'shopping',
+    emoji: '🛍️',
+    level: 'A1–A2',
+    accent: '#db2777',
+    title: 'Loja de Roupas & Compras',
+    partnerName: 'Chloe',
+    partnerRole: 'Vendedora',
+    desc: 'Pergunte tamanhos, cores, onde fica o provador e como pagar no caixa.',
+    turns: [
+      {
+        npc: 'Hi there! Welcome to our store. Are you looking for anything specific today?',
+        npcPt: 'Olá! Bem-vindo(a) à nossa loja. Está procurando algo específico hoje?',
+        options: [
+          { en: 'Hi! I am looking for a casual jacket in medium.', pt: 'Oi! Estou procurando uma jaqueta casual tamanho M.' },
+          { en: 'Hello! Just browsing for now, thank you.', pt: 'Olá! Só dando uma olhada por enquanto, obrigado(a).' },
+        ],
+      },
+      {
+        npc: 'We have this model in black and navy blue. Would you like to try it on?',
+        npcPt: 'Temos este modelo em preto e azul-marinho. Gostaria de experimentar?',
+        options: [
+          { en: 'Yes, please! Where are the fitting rooms?', pt: 'Sim, por favor! Onde ficam os provadores?' },
+          { en: 'Sure! Do you also have it in a larger size?', pt: 'Claro! Vocês também têm num tamanho maior?' },
+        ],
+      },
+      {
+        npc: 'The fitting rooms are right at the back. How did it fit?',
+        npcPt: 'Os provadores ficam logo ali atrás. Como ficou?',
+        options: [
+          { en: 'It fits perfectly! How much is it?', pt: 'Ficou perfeito! Quanto custa?' },
+          { en: 'It is a bit tight. Could I try the large size?', pt: 'Ficou um pouco apertado. Posso provar o G?' },
+        ],
+      },
+      {
+        npc: 'It is 49 dollars, and it is 20% off today. Cash or card?',
+        npcPt: 'Custa 49 dólares e está com 20% de desconto hoje. Dinheiro ou cartão?',
+        options: [
+          { en: 'Awesome! I will pay by credit card, please.', pt: 'Incrível! Vou pagar no cartão de crédito, por favor.' },
+          { en: 'Great! I will pay in cash. Can I have a bag, please?', pt: 'Ótimo! Vou pagar em dinheiro. Pode me dar uma sacola, por favor?' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'directions',
+    emoji: '🚕',
+    level: 'A1–A2',
+    accent: '#f59e0b',
+    title: 'Táxi, Uber & Direções',
+    partnerName: 'Mark',
+    partnerRole: 'Motorista',
+    desc: 'Confirme o destino, pergunte sobre trânsito e combine onde descer.',
+    turns: [
+      {
+        npc: 'Hi! Are you going to Central Station?',
+        npcPt: 'Oi! Você vai para a Estação Central?',
+        options: [
+          { en: 'Yes, that is right! How long will it take to get there?', pt: 'Sim, isso mesmo! Quanto tempo vai levar para chegar lá?' },
+          { en: 'Yes, please. I am in a little bit of a hurry.', pt: 'Sim, por favor. Estou com um pouquinho de pressa.' },
+        ],
+      },
+      {
+        npc: 'Traffic is pretty light right now, so about fifteen minutes. Is the AC okay?',
+        npcPt: 'O trânsito está bem tranquilo agora, uns quinze minutos. O ar-condicionado está bom?',
+        options: [
+          { en: 'Yes, the temperature is perfect, thank you!', pt: 'Sim, a temperatura está perfeita, obrigado(a)!' },
+          { en: 'Could you turn it up just a little bit, please?', pt: 'Poderia aumentar só um pouquinho, por favor?' },
+        ],
+      },
+      {
+        npc: 'We are almost there. Would you like me to drop you off at the main entrance?',
+        npcPt: 'Estamos quase chegando. Quer que eu te deixe na entrada principal?',
+        options: [
+          { en: 'Yes, right by the main entrance is great. Thank you!', pt: 'Sim, bem na entrada principal está ótimo. Obrigado(a)!' },
+          { en: 'You can stop right here on the corner. Have a great day!', pt: 'Pode parar bem aqui na esquina. Tenha um ótimo dia!' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'cinema',
+    emoji: '🎬',
+    level: 'A1–A2',
+    accent: '#8b5cf6',
+    title: 'Cinema & Entretenimento',
+    partnerName: 'Hannah',
+    partnerRole: 'Atendente do Cinema',
+    desc: 'Compre ingressos, escolha assentos, peça pipoca e converse sobre filmes.',
+    turns: [
+      {
+        npc: 'Hello! Which movie and showtime would you like tickets for?',
+        npcPt: 'Olá! Para qual filme e sessão você gostaria dos ingressos?',
+        options: [
+          { en: 'Two tickets for the 7:30 PM action movie, please.', pt: 'Dois ingressos para o filme de ação das 19h30, por favor.' },
+          { en: 'One ticket for the next comedy movie, please.', pt: 'Um ingresso para o próximo filme de comédia, por favor.' },
+        ],
+      },
+      {
+        npc: 'Sure! Where would you like to sit? The middle rows are still available.',
+        npcPt: 'Claro! Onde gostaria de sentar? As fileiras do meio ainda estão livres.',
+        options: [
+          { en: 'Two seats right in the middle, please.', pt: 'Dois assentos bem no meio, por favor.' },
+          { en: 'Near the back row is great for me.', pt: 'Perto da fileira de trás está ótimo para mim.' },
+        ],
+      },
+      {
+        npc: 'Would you like to add popcorn or a drink combo?',
+        npcPt: 'Gostaria de adicionar pipoca ou um combo com bebida?',
+        options: [
+          { en: 'Yes, one large buttered popcorn and two sodas, please.', pt: 'Sim, uma pipoca grande com manteiga e dois refrigerantes, por favor.' },
+          { en: 'No thanks, just the tickets today.', pt: 'Não, obrigado(a), só os ingressos hoje.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'appointment',
+    emoji: '📞',
+    level: 'A2–B1',
+    accent: '#0891b2',
+    title: 'Agendamento por Telefone',
+    partnerName: 'Claire',
+    partnerRole: 'Recepcionista da Clínica',
+    desc: 'Marque, remarque e confirme um horário por telefone com naturalidade.',
+    turns: [
+      {
+        npc: 'Good afternoon, Bright Smile Clinic, Claire speaking. How can I help you?',
+        npcPt: 'Boa tarde, Clínica Bright Smile, aqui é a Claire. Como posso ajudar?',
+        options: [
+          { en: 'Hi Claire, I would like to schedule a check-up for next week.', pt: 'Oi Claire, gostaria de agendar uma consulta para a semana que vem.' },
+          { en: 'Hello! I need to reschedule my appointment from Tuesday to Thursday.', pt: 'Olá! Preciso remarcar minha consulta de terça para quinta-feira.' },
+        ],
+      },
+      {
+        npc: 'Of course! We have an opening on Thursday at 10 AM or 3:30 PM. Which works better?',
+        npcPt: 'Claro! Temos vaga na quinta às 10h ou às 15h30. Qual fica melhor?',
+        options: [
+          { en: 'Thursday at 3:30 PM works great for me.', pt: 'Quinta às 15h30 fica ótimo para mim.' },
+          { en: '10 AM is much better, thank you!', pt: '10h da manhã é muito melhor, obrigado(a)!' },
+        ],
+      },
+      {
+        npc: 'Perfect, you are all set! Could you please arrive ten minutes early?',
+        npcPt: 'Perfeito, está agendado! Poderia chegar dez minutos mais cedo?',
+        options: [
+          { en: 'No problem, I will be there early. Thanks a lot!', pt: 'Sem problema, chego cedo. Muito obrigado(a)!' },
+          { en: 'Sure thing! Do I need to bring any documents?', pt: 'Com certeza! Preciso levar algum documento?' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'airbnb',
+    emoji: '🏠',
+    level: 'A2–B1',
+    accent: '#059669',
+    title: 'Check-in no Airbnb / Aluguel',
+    partnerName: 'Oliver',
+    partnerRole: 'Anfitrião',
+    desc: 'Combine a entrega das chaves, regras da casa e dicas da vizinhança.',
+    turns: [
+      {
+        npc: 'Welcome to the apartment! Did you have any trouble finding the building?',
+        npcPt: 'Bem-vindo(a) ao apartamento! Teve alguma dificuldade para achar o prédio?',
+        options: [
+          { en: 'Not at all, your directions were super clear! The place looks lovely.', pt: 'Nenhuma, suas instruções foram super claras! O lugar é lindo.' },
+          { en: 'It took a minute, but the street is really quiet and nice.', pt: 'Levou um minutinho, mas a rua é muito tranquila e agradável.' },
+        ],
+      },
+      {
+        npc: 'I am glad you like it! Feel free to ask if you have any questions about the house.',
+        npcPt: 'Que bom que gostou! Fique à vontade para perguntar qualquer coisa sobre a casa.',
+        options: [
+          { en: 'Where can I find the Wi-Fi password and extra towels?', pt: 'Onde posso encontrar a senha do Wi-Fi e toalhas extras?' },
+          { en: 'Is there a grocery store or bakery within walking distance?', pt: 'Tem algum mercado ou padaria perto para ir a pé?' },
+        ],
+      },
+      {
+        npc: 'Everything is written on the welcome card on the table, and there is a great bakery two blocks away.',
+        npcPt: 'Está tudo anotado no cartão de boas-vindas na mesa, e tem uma ótima padaria a duas quadras.',
+        options: [
+          { en: 'That is super helpful, thank you so much Oliver!', pt: 'Isso ajuda demais, muito obrigado(a), Oliver!' },
+          { en: 'Awesome! And when check-out comes, should I leave the keys inside?', pt: 'Show! E na hora do check-out, devo deixar as chaves dentro?' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'return_item',
+    emoji: '📦',
+    level: 'B1–B2',
+    accent: '#e11d48',
+    title: 'Troca & Reclamação Educada',
+    partnerName: 'Rachel',
+    partnerRole: 'Atendimento ao Cliente',
+    desc: 'Explique um problema com um pedido e peça troca ou reembolso com educação.',
+    turns: [
+      {
+        npc: 'Hello, Customer Support! How can I assist you today?',
+        npcPt: 'Olá, Atendimento ao Cliente! Como posso ajudar hoje?',
+        options: [
+          { en: 'Hi! I bought these headphones yesterday, but the left side is not working.', pt: 'Oi! Comprei este fone ontem, mas o lado esquerdo não está funcionando.' },
+          { en: 'Hello, I received the wrong size in my online order and would like to exchange it.', pt: 'Olá, recebi o tamanho errado no meu pedido online e gostaria de trocar.' },
+        ],
+      },
+      {
+        npc: 'I am really sorry about that! Do you have your receipt or order number?',
+        npcPt: 'Sinto muito por isso! Você tem a nota fiscal ou o número do pedido?',
+        options: [
+          { en: 'Yes, here is the receipt on my phone. Could I get a replacement?', pt: 'Sim, aqui está a nota no meu celular. Poderia trocar por um novo?' },
+          { en: 'Yes, I have it right here. Would it be possible to get a full refund?', pt: 'Sim, está bem aqui. Seria possível receber o reembolso total?' },
+        ],
+      },
+      {
+        npc: 'Absolutely! I can process that right away for you. Is there anything else I can help with?',
+        npcPt: 'Com certeza! Posso processar isso agora mesmo. Posso ajudar com mais alguma coisa?',
+        options: [
+          { en: 'No, that solves everything. Thank you for being so helpful!', pt: 'Não, isso resolve tudo. Obrigado(a) por ajudar tão bem!' },
+          { en: 'Just one question: how many business days does the refund take?', pt: 'Só uma dúvida: quantos dias úteis leva o reembolso?' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'networking',
+    emoji: '🤝',
+    level: 'B1–B2',
+    accent: '#2563eb',
+    title: 'Networking em Evento Global',
+    partnerName: 'Alex',
+    partnerRole: 'Tech Lead de Londres',
+    desc: 'Quebre o gelo em conferências, fale do seu trabalho e troque contatos.',
+    turns: [
+      {
+        npc: 'Hey! What did you think of that keynote talk? Pretty inspiring, right?',
+        npcPt: 'Oi! O que você achou daquela palestra principal? Bem inspiradora, né?',
+        options: [
+          { en: 'It was fantastic! I really liked the part about building scalable products.', pt: 'Foi fantástica! Gostei muito da parte sobre construir produtos escaláveis.' },
+          { en: 'Totally agree! By the way, I am visiting from Brazil. What do you do?', pt: 'Concordo totalmente! Aliás, estou vindo do Brasil. Com o que você trabalha?' },
+        ],
+      },
+      {
+        npc: 'Nice to meet you! I lead a remote team in London. Are you working on any exciting projects right now?',
+        npcPt: 'Prazer! Lidero um time remoto em Londres. Você está trabalhando em algum projeto legal agora?',
+        options: [
+          { en: 'Yes! I have been focusing on cloud architecture and modern web platforms.', pt: 'Sim! Tenho focado em arquitetura em nuvem e plataformas web modernas.' },
+          { en: 'Definitely! I am currently expanding my portfolio and exploring international opportunities.', pt: 'Com certeza! Estou expandindo meu portfólio e explorando oportunidades internacionais.' },
+        ],
+      },
+      {
+        npc: 'That sounds great! Let us connect on LinkedIn so we can keep in touch.',
+        npcPt: 'Parece ótimo! Vamos nos conectar no LinkedIn para manter contato.',
+        options: [
+          { en: 'I would love that! Here is my LinkedIn QR code.', pt: 'Adoraria! Aqui está o QR code do meu LinkedIn.' },
+          { en: 'Sounds like a plan! It was a pleasure talking to you, Alex.', pt: 'Combinado! Foi um prazer conversar com você, Alex.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'team_meeting',
+    emoji: '📊',
+    level: 'B1–B2',
+    accent: '#0d9488',
+    title: 'Reunião de Equipe (Daily / Update)',
+    partnerName: 'Sophia',
+    partnerRole: 'Gerente de Projeto',
+    desc: 'Apresente seu status, reporte um bloqueio e combine prazos em reunião.',
+    turns: [
+      {
+        npc: 'Morning everyone! Could you share a quick update on your tasks for this sprint?',
+        npcPt: 'Bom dia pessoal! Poderia compartilhar uma atualização rápida das suas tarefas nesta sprint?',
+        options: [
+          { en: 'Morning! Yesterday I finished the main deliverable, and today I am running final tests.', pt: 'Bom dia! Ontem terminei a entrega principal e hoje estou rodando os testes finais.' },
+          { en: 'Hi Sophia! I made good progress, though I hit a small blocker that I would like to discuss.', pt: 'Oi Sophia! Avancei bem, mas encontrei um pequeno bloqueio que gostaria de discutir.' },
+        ],
+      },
+      {
+        npc: 'Thanks for flagging that early! What do you need from the team to move forward?',
+        npcPt: 'Obrigado por avisar cedo! Do que você precisa do time para avançar?',
+        options: [
+          { en: 'If someone can review my changes this afternoon, we will stay right on schedule.', pt: 'Se alguém puder revisar minhas alterações hoje à tarde, ficaremos exatamente no prazo.' },
+          { en: 'I just need quick alignment on the final requirements before shipping to production.', pt: 'Só preciso de um alinhamento rápido nos requisitos finais antes de subir para produção.' },
+        ],
+      },
+      {
+        npc: 'Got it, I will sync with you right after this call. Anything else to add?',
+        npcPt: 'Entendido, vou alinhar com você logo após esta chamada. Mais alguma coisa?',
+        options: [
+          { en: 'That is all from my side. Thanks everyone!', pt: 'Da minha parte é isso. Obrigado(a) pessoal!' },
+          { en: 'No blockers left — we are on track for Friday!', pt: 'Sem mais bloqueios — estamos no ritmo para sexta-feira!' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'flight_delay',
+    emoji: '🛫',
+    level: 'B1–B2',
+    accent: '#ea580c',
+    title: 'Voo Atrasado & Bagagem Perdida',
+    partnerName: 'Agent Liam',
+    partnerRole: 'Companhia Aérea',
+    desc: 'Resolva um imprevisto real de viagem: remarque conexão e rastreie sua mala.',
+    turns: [
+      {
+        npc: 'Next in line, please! How can I help you today?',
+        npcPt: 'Próximo da fila, por favor! Como posso ajudar hoje?',
+        options: [
+          { en: 'Hi, my flight was delayed and I am going to miss my connecting flight to Madrid.', pt: 'Oi, meu voo atrasou e eu vou perder minha conexão para Madri.' },
+          { en: 'Hello, my suitcase did not arrive at baggage claim. Here is my luggage tag.', pt: 'Olá, minha mala não chegou na esteira. Aqui está a etiqueta da bagagem.' },
+        ],
+      },
+      {
+        npc: 'Let me check the system right away. I can rebook you on the next flight at 6:40 PM at no extra cost.',
+        npcPt: 'Deixe-me checar o sistema agora mesmo. Posso remarcar você no próximo voo às 18h40 sem custo extra.',
+        options: [
+          { en: 'Thank you! Will my checked luggage be transferred automatically?', pt: 'Obrigado(a)! Minha mala despachada será transferida automaticamente?' },
+          { en: 'That works, thanks! Am I eligible for a meal voucher while I wait?', pt: 'Serve sim, obrigado(a)! Tenho direito a um voucher de alimentação enquanto espero?' },
+        ],
+      },
+      {
+        npc: 'Yes, everything is covered and here is your updated boarding pass and meal voucher.',
+        npcPt: 'Sim, está tudo coberto e aqui está seu novo cartão de embarque e voucher de alimentação.',
+        options: [
+          { en: 'I really appreciate your help. Thank you very much!', pt: 'Agradeço muito sua ajuda. Muito obrigado(a)!' },
+          { en: 'Great, thanks for sorting that out so quickly!', pt: 'Ótimo, obrigado(a) por resolver tão rápido!' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'pitch',
+    emoji: '💡',
+    level: 'C1–C2',
+    accent: '#4f46e5',
+    title: 'Apresentando uma Ideia / Pitch',
+    partnerName: 'Victoria',
+    partnerRole: 'Diretora Executiva',
+    desc: 'Defenda uma proposta estratégica, responda objeções e mostre retorno claro.',
+    turns: [
+      {
+        npc: 'We have five minutes before the board meeting. Give me the core value of your proposal.',
+        npcPt: 'Temos cinco minutos antes da reunião da diretoria. Me dê o valor central da sua proposta.',
+        options: [
+          { en: 'In short, automating this workflow cuts operating costs by 40% while eliminating manual bottlenecks.', pt: 'Em resumo, automatizar este fluxo corta 40% dos custos operacionais e elimina gargalos manuais.' },
+          { en: 'Our proposal unlocks a recurring revenue stream with minimal upfront risk and a three-month payback.', pt: 'Nossa proposta destrava uma receita recorrente com risco inicial mínimo e retorno em três meses.' },
+        ],
+      },
+      {
+        npc: 'Interesting numbers. What is the biggest risk, and how do we mitigate it?',
+        npcPt: 'Números interessantes. Qual é o maior risco e como mitigamos isso?',
+        options: [
+          { en: 'The main risk is user adoption, so we designed a phased rollout with measurable weekly milestones.', pt: 'O principal risco é a adoção dos usuários, então desenhamos um lançamento em fases com metas semanais.' },
+          { en: 'Integration complexity is the key risk, which we mitigate by running a shadow pilot before full cutover.', pt: 'A complexidade de integração é o risco-chave, que mitigamos rodando um piloto paralelo antes da virada.' },
+        ],
+      },
+      {
+        npc: 'Solid plan. Send me the one-pager and I will sponsor it with the board.',
+        npcPt: 'Plano sólido. Me mande o resumo de uma página e eu vou patrocinar junto à diretoria.',
+        options: [
+          { en: 'You will have it in your inbox within the hour. Thank you for the support, Victoria!', pt: 'Estará na sua caixa de entrada dentro de uma hora. Obrigado(a) pelo apoio, Victoria!' },
+          { en: 'Will do! I appreciate your sponsorship and feedback.', pt: 'Pode deixar! Agradeço muito seu patrocínio e feedback.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'negotiation',
+    emoji: '⚖️',
+    level: 'C1–C2',
+    accent: '#b45309',
+    title: 'Negociação de Salário / Contrato',
+    partnerName: 'Marcus',
+    partnerRole: 'Head de Contratação',
+    desc: 'Negocie remuneração, escopo e benefícios em inglês com postura executiva.',
+    turns: [
+      {
+        npc: 'We are thrilled to extend you an offer! Have you had a chance to review the compensation package?',
+        npcPt: 'Estamos muito felizes em fazer uma proposta! Você teve chance de revisar o pacote de remuneração?',
+        options: [
+          { en: 'Thank you so much — I am genuinely excited about the role. I would love to discuss the base salary.', pt: 'Muito obrigado(a) — estou realmente empolgado(a) com a vaga. Gostaria de conversar sobre o salário base.' },
+          { en: 'I really appreciate the offer! Based on my experience and market benchmarks, I was expecting a slightly higher range.', pt: 'Agradeço muito a proposta! Com base na minha experiência e no mercado, eu esperava uma faixa um pouco acima.' },
+        ],
+      },
+      {
+        npc: 'That is fair. What figure would make you feel completely comfortable moving forward?',
+        npcPt: 'Justo. Qual valor deixaria você totalmente confortável para seguirmos em frente?',
+        options: [
+          { en: 'If we can meet at 10% above the initial offer, I am ready to sign immediately.', pt: 'Se conseguirmos fechar 10% acima da oferta inicial, estou pronto(a) para assinar imediatamente.' },
+          { en: 'If the base is fixed, perhaps we could explore a sign-on bonus or a six-month performance review.', pt: 'Se o salário base for fixo, talvez possamos explorar um bônus de entrada ou revisão em seis meses.' },
+        ],
+      },
+      {
+        npc: 'I appreciate your transparency. Let me get approval and send you the revised offer tomorrow.',
+        npcPt: 'Agradeço sua transparência. Vou buscar aprovação e te envio a proposta revisada amanhã.',
+        options: [
+          { en: 'Thank you, Marcus. I look forward to finalizing everything and joining the team!', pt: 'Obrigado(a), Marcus. Mal posso esperar para finalizar tudo e entrar no time!' },
+          { en: 'Sounds great! I truly appreciate your flexibility.', pt: 'Perfeito! Agradeço muito sua flexibilidade.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'debate',
+    emoji: '🌍',
+    level: 'C1–C2',
+    accent: '#7c3aed',
+    title: 'Debate: IA & Trabalho Remoto',
+    partnerName: 'Elena',
+    partnerRole: 'Painelista Internacional',
+    desc: 'Expresse opiniões complexas, concorde parcialmente e contra-argumente com elegância.',
+    turns: [
+      {
+        npc: 'Some leaders argue that remote work weakens team culture. Where do you stand on this?',
+        npcPt: 'Alguns líderes argumentam que o trabalho remoto enfraquece a cultura do time. Qual é a sua posição?',
+        options: [
+          { en: 'While I see their point, strong culture comes from clear communication and trust rather than physical presence.', pt: 'Embora eu entenda o ponto deles, cultura forte vem de comunicação clara e confiança, não de presença física.' },
+          { en: 'That is a fair concern, yet hybrid models and intentional rituals can actually strengthen collaboration.', pt: 'É uma preocupação justa, porém modelos híbridos e rituais intencionais podem até fortalecer a colaboração.' },
+        ],
+      },
+      {
+        npc: 'And what about AI? Do you think it replaces creativity or amplifies it?',
+        npcPt: 'E quanto à IA? Você acha que ela substitui a criatividade ou a amplifica?',
+        options: [
+          { en: 'I believe it amplifies human judgment — it removes repetitive work so people can focus on strategy.', pt: 'Acredito que amplifica o julgamento humano — remove o trabalho repetitivo para focarmos em estratégia.' },
+          { en: 'It depends on how we use it; without critical thinking, automation alone can produce generic results.', pt: 'Depende de como usamos; sem pensamento crítico, a automação sozinha pode gerar resultados genéricos.' },
+        ],
+      },
+      {
+        npc: 'That is a nuanced perspective. Thanks for bringing such thoughtful insights to the discussion!',
+        npcPt: 'Essa é uma perspectiva cheia de nuances. Obrigado(a) por trazer insights tão profundos!',
+        options: [
+          { en: 'Thank you, Elena — it has been a truly engaging conversation!', pt: 'Obrigado(a), Elena — foi uma conversa realmente envolvente!' },
+          { en: 'My pleasure! Always great to exchange perspectives on the future of work.', pt: 'O prazer é meu! Sempre ótimo trocar perspectivas sobre o futuro do trabalho.' },
+        ],
+      },
+    ],
+  },
 ];
 
 function calcSpeechMatch(spoken = '', target = '') {
@@ -294,6 +734,7 @@ export default function ConversationRoleplay({ userId, onScenarioComplete }) {
   });
 
   const [activeScenario, setActiveScenario] = useState(null);
+  const [levelFilter, setLevelFilter] = useState('ALL');
   const [turnIdx, setTurnIdx] = useState(0);
   const [messages, setMessages] = useState([]);
   const [selectedOptIdx, setSelectedOptIdx] = useState(0);
@@ -399,26 +840,60 @@ export default function ConversationRoleplay({ userId, onScenarioComplete }) {
 
   // ==================== TELA DE SELEÇÃO DE CENÁRIOS ====================
   if (!activeScenario) {
+    const filteredScenarios =
+      levelFilter === 'ALL'
+        ? ROLEPLAY_SCENARIOS
+        : ROLEPLAY_SCENARIOS.filter((s) => {
+            if (levelFilter === 'BASIC') return s.level.includes('A1') || s.level.includes('A2');
+            if (levelFilter === 'INTER') return s.level.includes('B1') || s.level.includes('B2');
+            if (levelFilter === 'ADV') return s.level.includes('C1') || s.level.includes('C2');
+            return true;
+          });
+
     return (
       <Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 2.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
           <Box>
             <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>
-              Roleplay de Conversação Real (Voz + Áudio)
+              Roleplay de Conversação Real ({ROLEPLAY_SCENARIOS.length} cenários • Voz + Áudio)
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Pratique diálogos reais ouvindo um falante em inglês e respondendo no microfone ou por clique.
+              Pratique diálogos reais do A1 ao C2 ouvindo um falante em inglês e respondendo no microfone ou por clique.
             </Typography>
           </Box>
           <Chip
             icon={<RecordVoiceOverRoundedIcon sx={{ fontSize: 16 }} />}
-            label={`${completedIds.length}/${ROLEPLAY_SCENARIOS.length} cenários concluídos`}
+            label={`${completedIds.length}/${ROLEPLAY_SCENARIOS.length} concluídos`}
             sx={{
               fontWeight: 700,
               bgcolor: 'rgba(79, 70, 229, 0.12)',
               color: isDark ? '#a5b4fc' : '#4f46e5',
             }}
           />
+        </Box>
+
+        {/* Filtro rápido por nível */}
+        <Box sx={{ display: 'flex', gap: 0.85, flexWrap: 'wrap', mb: 2.5 }}>
+          {[
+            { key: 'ALL', label: `Todos (${ROLEPLAY_SCENARIOS.length})` },
+            { key: 'BASIC', label: 'A1–A2 • Básico' },
+            { key: 'INTER', label: 'B1–B2 • Intermediário' },
+            { key: 'ADV', label: 'C1–C2 • Avançado' },
+          ].map((f) => (
+            <Chip
+              key={f.key}
+              label={f.label}
+              clickable
+              onClick={() => setLevelFilter(f.key)}
+              sx={{
+                fontWeight: 700,
+                bgcolor: levelFilter === f.key ? '#4f46e5' : 'background.paper',
+                color: levelFilter === f.key ? '#ffffff' : 'text.secondary',
+                border: '1px solid',
+                borderColor: levelFilter === f.key ? 'transparent' : 'divider',
+              }}
+            />
+          ))}
         </Box>
 
         <Box
@@ -428,7 +903,7 @@ export default function ConversationRoleplay({ userId, onScenarioComplete }) {
             gap: 2,
           }}
         >
-          {ROLEPLAY_SCENARIOS.map((sc) => {
+          {filteredScenarios.map((sc) => {
             const done = completedIds.includes(sc.id);
             return (
               <Card

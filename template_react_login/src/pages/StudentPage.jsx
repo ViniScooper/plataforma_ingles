@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext, useMemo } from 'react';
+import { useState, useEffect, useContext, useMemo, lazy, Suspense } from 'react';
 import {
   Box,
   Button,
@@ -52,15 +52,16 @@ import apiClient from '../utils/apiClient';
 import soundEffects from '../utils/soundEffects';
 import speechService from '../utils/textToSpeech';
 import { launchConfetti } from '../utils/confettiFx';
-import ExerciseCard from '../components/Student/ExerciseCard';
-import ModuleSlideDeck from '../components/Student/ModuleSlideDeck';
-import CefrExamModal from '../components/Student/CefrExamModal';
-import CefrCertificateView from '../components/Student/CefrCertificateView';
-import CefrZigZagTrail from '../components/Student/CefrZigZagTrail';
-import VocabularyReadingHub from '../components/Student/VocabularyReadingHub';
-import PlacementTestModal from '../components/Student/PlacementTestModal';
-import ConversationRoleplay from '../components/Student/ConversationRoleplay';
-import ListeningPractice from '../components/Student/ListeningPractice';
+// Code splitting sob demanda para módulos pesados da área do aluno
+const ExerciseCard = lazy(() => import('../components/Student/ExerciseCard'));
+const ModuleSlideDeck = lazy(() => import('../components/Student/ModuleSlideDeck'));
+const CefrExamModal = lazy(() => import('../components/Student/CefrExamModal'));
+const CefrCertificateView = lazy(() => import('../components/Student/CefrCertificateView'));
+const CefrZigZagTrail = lazy(() => import('../components/Student/CefrZigZagTrail'));
+const VocabularyReadingHub = lazy(() => import('../components/Student/VocabularyReadingHub'));
+const PlacementTestModal = lazy(() => import('../components/Student/PlacementTestModal'));
+const ConversationRoleplay = lazy(() => import('../components/Student/ConversationRoleplay'));
+const ListeningPractice = lazy(() => import('../components/Student/ListeningPractice'));
 import {
   CEFR_MODULES,
   CEFR_LESSONS_MAP,
@@ -927,6 +928,7 @@ export default function StudentPage() {
 
         {/* Conteúdo Principal */}
         <Box sx={{ maxWidth: 1000, mx: 'auto', px: { xs: 1.5, sm: 3 }, pt: { xs: 2.5, sm: 4 }, overflowX: 'hidden' }}>
+          <Suspense fallback={<Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}><CircularProgress size={30} /></Box>}>
           {error && (
             <Alert severity="error" sx={{ mb: 3, borderRadius: 2.5 }} onClose={() => setError('')}>
               {error}
@@ -1825,7 +1827,7 @@ export default function StudentPage() {
                         ...(practiceMode === 'roleplay' ? { bgcolor: '#4f46e5', color: '#ffffff' } : {}),
                       }}
                     >
-                      Roleplay de Diálogos (6 cenários)
+                      Roleplay de Diálogos (18 cenários)
                     </Button>
                     <Button
                       variant={practiceMode === 'listening' ? 'contained' : 'outlined'}
@@ -2609,6 +2611,7 @@ export default function StudentPage() {
               )}
             </>
           )}
+          </Suspense>
         </Box>
 
         {/* Modal de Upgrade de Plano (Essencial A1–B1 → Completo A1–C2) */}
